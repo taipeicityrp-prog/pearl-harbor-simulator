@@ -22,6 +22,7 @@ js/pearl-harbor.js      珍珠港主專題（調度、RPG、NPC、任務）
 js/engine-3d.js         原生 WebGL 低多邊形 3D 引擎
 js/scenes-3d.js         3D 場景（瓦胡島、廣島街道、廣島上空）
 js/hiroshima.js         廣島延伸章節（美國／日本雙視角）
+js/ui-guide.js          資訊分頁（任務／情報／日誌／狀態，一次顯示一個）
 docs/worksheets.md      工作紙一至四
 vercel.json             Vercel 靜態部署設定
 ```

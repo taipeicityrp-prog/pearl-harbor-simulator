@@ -79,6 +79,7 @@
     feed.insertBefore(li, feed.firstChild);
     while(feed.children.length > 40) feed.removeChild(feed.lastChild);
     var badge = $("feed-badge"); badge.hidden = false;
+    if(window.TabGuide) TabGuide.notify("pearl","feed");
     setTimeout(function(){ badge.hidden = true; li.classList.remove("fresh"); }, 2600);
   }
   function addJournal(text){
@@ -129,6 +130,7 @@
     var q = QUESTS.filter(function(x){ return x.id===id; })[0];
     if(!q || q.state!=="active") return;
     q.state = "done"; renderQuests();
+    if(window.TabGuide) TabGuide.notify("pearl","quest");
     addFeed("任務完成", "「"+q.name+"」完成，獲得 "+q.xp+" 經驗。", "good");
     addJournal("完成任務「"+q.name+"」。");
     gainXP(q.xp);
@@ -180,6 +182,7 @@
       addFeed("升級", c.name+" 升至 Lv."+c.level+"（"+rankName()+"），獲得 1 點技能點"+
         (c.level===2?"，解鎖「全島警報」":c.level===3?"，解鎖「跨據點增援」":"")+"。", "good");
       addJournal("升至 Lv."+c.level+"。");
+      if(window.TabGuide) TabGuide.notify("pearl","status");
     }
     renderChar();
   }
@@ -633,8 +636,42 @@
     var phase = $("phase");
     if(G.time>=7*60+55){ phase.textContent="階段三 · 空襲調度"; phase.classList.add("attack"); }
     else { phase.textContent="階段二 · 清晨判讀與戒備"; phase.classList.remove("attack"); }
+    updateObjective();
   }
   function renderAll(){ renderMeters(); renderSel(); renderCommands(); renderChar(); }
+
+  /* 常駐目標橫額：一句講明而家要做咩，跟劇情/任務狀態更新 */
+  var lastObjective="";
+  function updateObjective(){
+    var el=$("pearl-objective-text"); if(!el||!G) return;
+    var t=G.time, text;
+    var attackBases=baseList().filter(function(b){return b.status==="attack";});
+    if(G.ended){
+      text="目標：值班結束——閱讀值班報告，回顧真實歷史。";
+    }else if(!$("decision-card").hidden){
+      text="目標：作出最後命令——閱讀下方決策卡，揀 A 或 B。";
+    }else if(!$("dialogue-card").hidden){
+      text="目標：回應電話對話——揀一個回覆，影響信任與情報速度。";
+    }else if(G.char.skillPoints>0){
+      text="目標：你升級了！去下方「狀態」分頁，揀一項技能加強。";
+    }else if(t>=7*60+55&&attackBases.length){
+      text="目標：組織救援——點選紅色受襲據點（"+attackBases.map(function(b){return b.def.short;}).join("、")+
+        "），揀救援隊數後按「派救援隊」"+(G.washingtonAt===null?"；同時記得向華盛頓報告":"")+"。";
+    }else if(t>=7*60+55){
+      text="目標：保持防空與救援就位，等待攻擊平息"+(G.washingtonAt===null?"；未向華盛頓報告的話現在發電文":"")+"。";
+    }else if(t>=7*60+2&&!G.checks.north&&!G.checks.b17){
+      text="目標：核對 07:02 雷達報告——點選「奧帕納雷達站」，用命令核對北方機群或 B-17 資料。";
+    }else if(t>=7*60+2&&G.localAlertAt===null){
+      text="目標：情報已核對——考慮發出全島警報，令各據點提高警戒。";
+    }else if(t>=6*60+37&&!G.checks.ward){
+      text="目標：催促核實沃德號潛艇報告——點選「珍珠港／福特島」，用命令核實港外報告。";
+    }else if(t>=6*60+55){
+      text="目標：留意雷達與 B-17 抵達消息，檢查各據點警戒；情報進來時「情報」分頁會有紅點。";
+    }else{
+      text="目標：清晨值班——點選地圖據點檢查狀態、提高警戒，等待情報進來。";
+    }
+    if(text!==lastObjective){ lastObjective=text; el.textContent=text; }
+  }
 
   /* ================= NPC 對話 ================= */
   function openDialogue(dlg){

@@ -127,7 +127,7 @@ function create(opts){
   gl.bufferData(gl.ARRAY_BUFFER,planeData,gl.STATIC_DRAW);
 
   var st={x:0,y:10,z:0,yaw:0,pitch:0,roll:0,pitchVis:0,speed:0,throttle:0.6,
-          paused:false,active:false,lookYaw:0,lookPitch:0};
+          paused:false,active:false,lookYaw:0,lookPitch:0,autopilot:true};
   var scene={markers:[],colliders:[]};
   var keys={},joy={x:0,y:0,on:false},held={};
   var raf=null,lastT=0,hudT=0;
@@ -202,6 +202,35 @@ function create(opts){
   });
   if(opts.exitBtn)opts.exitBtn.addEventListener("click",function(){if(opts.onExit)opts.onExit();});
   if(opts.interactBtn)opts.interactBtn.addEventListener("click",function(){if(opts.onInteract)opts.onInteract();});
+  function syncAutopilotBtn(){
+    if(!opts.autopilotBtn)return;
+    opts.autopilotBtn.textContent=st.autopilot?"🧭 自動導航：開":"🧭 自動導航：關";
+    opts.autopilotBtn.classList.toggle("toggle-on",st.autopilot);
+    opts.autopilotBtn.setAttribute("aria-pressed",st.autopilot?"true":"false");
+  }
+  if(opts.autopilotBtn)opts.autopilotBtn.addEventListener("click",function(){
+    st.autopilot=!st.autopilot;syncAutopilotBtn();updateHud();
+  });
+  if(opts.skipBtn)opts.skipBtn.addEventListener("click",function(){if(opts.onSkip)opts.onSkip();});
+  var toastTimer=null;
+  function toast(text){
+    if(!opts.toastEl)return;
+    opts.toastEl.textContent=text;opts.toastEl.hidden=false;
+    if(toastTimer)clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){opts.toastEl.hidden=true;},3600);
+  }
+  function targetInfo(){
+    if(!opts.target)return null;
+    var t=opts.target(st);if(!t)return null;
+    var dx=t.x-st.x,dz=t.z-st.z;
+    t.dist=Math.hypot(dx,dz);
+    var desired=Math.atan2(dx,-dz);
+    var rel=desired-st.yaw;
+    while(rel>Math.PI)rel-=Math.PI*2;
+    while(rel<-Math.PI)rel+=Math.PI*2;
+    t.rel=rel;t.desired=desired;
+    return t;
+  }
 
   function input(){
     var ix=joy.x,iy=joy.y;
@@ -217,7 +246,19 @@ function create(opts){
     if(opts.mode==="flight"){
       if(opts.throttleEl)st.throttle=Number(opts.throttleEl.value)/100;
       var turn=inp.x,climb=-inp.y;
-      st.yaw+=turn*0.62*dt;
+      var tgt=targetInfo();
+      if(st.autopilot&&tgt&&Math.abs(turn)<0.18){
+        /* 自動導航：玩家不操控時輕輕朝目標修正方向，玩家推搖桿即以玩家為準 */
+        st.yaw+=clamp(tgt.rel,-0.4*dt,0.4*dt);
+        turn=clamp(tgt.rel*1.4,-0.7,0.7);
+      }else{
+        st.yaw+=turn*0.62*dt;
+      }
+      if(st.autopilot&&tgt&&tgt.y!==undefined&&Math.abs(climb)<0.18){
+        var dy=tgt.y-st.y;
+        if(Math.abs(dy)>4)st.y=clamp(st.y+clamp(dy,-1,1)*(opts.climbRate||30)*0.45*dt,
+          opts.minY||14,opts.maxY||320);
+      }
       st.roll+=((-turn*0.55)-st.roll)*Math.min(1,dt*4);       /* 自動水平輔助 */
       st.pitchVis+=((climb*0.32)-st.pitchVis)*Math.min(1,dt*3.5);
       st.speed=(opts.minSpeed||26)+(opts.maxSpeed||80)*st.throttle;
@@ -316,13 +357,25 @@ function create(opts){
     if(!opts.hudEl)return;
     var heading=((st.yaw*180/Math.PI)%360+360)%360;
     var html='<span class="obj">'+(opts.objective?opts.objective(st):"")+"</span>";
+    var tgt=targetInfo();
+    if(tgt){
+      var distText=opts.formatDist?opts.formatDist(tgt.dist):Math.round(tgt.dist);
+      var pct=tgt.progressPct!==undefined?clamp(tgt.progressPct,0,100):null;
+      html+='<span class="target-bar">'+
+        '<span class="target-arrow" style="transform:rotate('+(tgt.rel*180/Math.PI)+'deg)" aria-hidden="true">⬆</span>'+
+        '<span class="target-main"><span class="target-name">目標：'+tgt.name+" · "+distText+"</span>"+
+        '<span class="target-sub">'+(tgt.progressText||"跟住箭嘴方向飛")+
+        (opts.mode==="flight"?(st.autopilot?" · 🧭 自動導航開":" · 自動導航關"):"")+"</span>"+
+        (pct!==null?'<span class="target-progress"><i style="width:'+pct+'%"></i></span>':"")+
+        "</span></span>";
+    }
     if(opts.mode==="flight"){
-      html+="<span>高度 <b>"+Math.round(st.y*(opts.altScale||30))+" 呎</b></span>"+
-            "<span>速度 <b>"+Math.round(st.speed*(opts.speedScale||3.2))+" 節</b></span>"+
-            "<span>航向 <b>"+String(Math.round(heading)).padStart(3,"0")+"°</b></span>";
+      html+='<span class="hud-small">高度 <b>'+Math.round(st.y*(opts.altScale||30))+" 呎</b></span>"+
+            '<span class="hud-small">速度 <b>'+Math.round(st.speed*(opts.speedScale||3.2))+" 節</b></span>"+
+            '<span class="hud-small">航向 <b>'+String(Math.round(heading)).padStart(3,"0")+"°</b></span>";
     }else{
-      html+="<span>位置 <b>"+(opts.placeName?opts.placeName(st):"街道")+"</b></span>"+
-            "<span>方向 <b>"+["北","東北","東","東南","南","西南","西","西北"][Math.round(heading/45)%8]+"</b></span>";
+      html+='<span class="hud-small">位置 <b>'+(opts.placeName?opts.placeName(st):"街道")+"</b></span>"+
+            '<span class="hud-small">方向 <b>'+["北","東北","東","東南","南","西南","西","西北"][Math.round(heading/45)%8]+"</b></span>";
     }
     if(opts.hudExtra)html+=opts.hudExtra(st);
     if(st.paused)html+="<span><b>已暫停</b></span>";
@@ -354,7 +407,9 @@ function create(opts){
       updateHud();raf=requestAnimationFrame(frame);},
     close:function(){st.active=false;if(raf)cancelAnimationFrame(raf);keys={};joyEnd();},
     setPaused:function(p){st.paused=p;if(opts.pauseBtn)opts.pauseBtn.textContent=p?"▶ 繼續":"⏸ 暫停";updateHud();},
-    configure:function(o){for(var k in o)opts[k]=o[k];updateHud();}
+    configure:function(o){for(var k in o)opts[k]=o[k];syncAutopilotBtn();updateHud();},
+    toast:toast,
+    setAutopilot:function(on){st.autopilot=!!on;syncAutopilotBtn();updateHud();}
   };
 }
 

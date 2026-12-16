@@ -465,3 +465,66 @@
     .btn3d{padding:9px 11px}
     .hud3d{font-size:.84rem}
   }
+
+  /* ---------- UX 修訂：目標橫額 / 分頁 / 飛行引導 ---------- */
+  .objective-banner{flex:1 1 100%;display:flex;align-items:center;gap:12px;
+    background:linear-gradient(90deg,rgba(224,170,78,.28),rgba(95,195,207,.16));
+    border:2px solid var(--gold);border-radius:14px;padding:10px 14px}
+  .objective-banner .obj-tag{flex:0 0 auto;background:var(--gold);color:#1d2733;font-weight:900;
+    border-radius:999px;padding:3px 12px;font-size:.9rem;white-space:nowrap}
+  .objective-banner .obj-text{font-weight:900;font-size:1.06rem;line-height:1.45;color:#fff}
+  .tab-box{display:grid;gap:0;min-width:0}
+  .tab-bar{display:flex;gap:6px;flex-wrap:wrap}
+  .tab-bar button{position:relative;flex:1 1 0;min-width:64px;border:2px solid var(--line);border-bottom:none;
+    background:var(--panel3);color:var(--muted);font-weight:900;border-radius:14px 14px 0 0;
+    padding:10px 6px;min-height:52px}
+  .tab-bar button[aria-selected="true"]{background:var(--panel);color:var(--gold2);border-color:var(--gold)}
+  .tab-dot{position:absolute;top:8px;right:10px;width:12px;height:12px;border-radius:50%;
+    background:var(--red);border:2px solid #fff;animation:tabPulse 1s ease infinite alternate}
+  @keyframes tabPulse{from{transform:scale(1)}to{transform:scale(1.3)}}
+  .tab-box .panel{border-radius:0 0 22px 22px}
+  .flight-brief{padding:18px;background:linear-gradient(160deg,#1d3049,#0f2233);
+    border-top:2px solid var(--gold)}
+  .flight-brief h3{font-size:1.3rem;margin-top:6px}
+  .brief-list{margin:0;padding-left:1.25em;display:grid;gap:8px;color:#dbe6ee}
+  .brief-list b{color:var(--gold2)}
+  .flight-brief .btn-row{margin-top:16px}
+  .hud3d .target-bar{flex:1 1 100%;display:flex;align-items:center;gap:12px;
+    background:rgba(8,20,32,.78);border:2px solid var(--gold);border-radius:14px;padding:8px 14px}
+  .hud3d .target-arrow{display:inline-block;font-size:2rem;line-height:1;color:var(--gold2);
+    transition:transform .15s linear;flex:0 0 auto}
+  .hud3d .target-main{min-width:0;flex:1 1 auto}
+  .hud3d .target-name{display:block;font-size:1.22rem;font-weight:900;color:#fff;line-height:1.3}
+  .hud3d .target-sub{display:block;font-size:.92rem;color:#dbe6ee;font-weight:800}
+  .hud3d .target-progress{height:10px;border-radius:999px;background:rgba(255,255,255,.18);
+    overflow:hidden;margin-top:6px}
+  .hud3d .target-progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--green));
+    border-radius:999px;transition:width .3s}
+  .hud3d .hud-small{font-size:.84rem;color:#cfe0ec}
+  .toast3d{position:absolute;left:50%;top:34%;transform:translateX(-50%);z-index:5;max-width:92%;
+    background:rgba(11,40,28,.94);border:2px solid var(--green);color:#fff;font-weight:900;
+    font-size:1.18rem;border-radius:16px;padding:14px 22px;text-align:center;pointer-events:none;
+    box-shadow:var(--shadow);animation:toastIn .3s ease}
+  @keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
+  .btn3d.toggle-on{background:rgba(111,199,154,.9);color:#10241a;border-color:#2e6b4c}
+  .controls3d .row{flex-wrap:wrap;justify-content:flex-end}
+  @media (max-width:640px){
+    .objective-banner{padding:8px 10px;gap:8px}
+    .objective-banner .obj-text{font-size:1rem}
+    .objective-banner .obj-tag{font-size:.82rem;padding:2px 9px}
+    .tab-bar button{min-height:50px;font-size:.95rem}
+    .hud3d .target-name{font-size:1.08rem}
+    .hud3d .target-arrow{font-size:1.7rem}
+    .toast3d{font-size:1.05rem;top:30%}
+    .flight-brief{padding:16px 14px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .tab-dot,.toast3d{animation:none}
+    .hud3d .target-arrow{transition:none}
+  }
+  .toast3d{top:44%}
+  @media (max-width:640px){
+    .btn3d{font-size:.9rem;padding:8px 10px;min-height:46px}
+    .throttle input[type=range]{width:68px}
+    .objective-banner .obj-text{font-size:.96rem}
+  }

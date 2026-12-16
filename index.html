@@ -207,19 +207,7 @@
         <button type="button" id="sp-2">2x</button>
         <button type="button" id="sp-4">4x</button>
       </div>
-      <div class="meters" id="meters"></div>
-      <div class="char-bar" aria-label="角色狀態">
-        <div class="avatar small" aria-hidden="true">
-          <svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="17" fill="#e8c39a"/><path d="M28 34 Q50 12 72 34 L72 40 Q50 30 28 40 Z" fill="#16324a"/><rect x="26" y="38" width="48" height="6" rx="3" fill="#e0aa4e"/><path d="M18 92 Q22 62 50 62 Q78 62 82 92 Z" fill="#1d4258"/><path d="M42 64 L50 78 L58 64 L54 62 L50 68 L46 62 Z" fill="#eef3f6"/></svg>
-        </div>
-        <div class="char-id"><b id="char-title">陳參謀</b><span id="char-rank">少校參謀 · 情報判讀</span></div>
-        <div class="xp-wrap">
-          <div class="xp-head"><span id="xp-level">Lv.1</span><b id="xp-text">經驗 0 / 100</b></div>
-          <div class="xp-bar"><i id="xp-fill"></i></div>
-        </div>
-        <div class="skill-chips" id="skill-chips"></div>
-        <div class="levelup" id="levelup" hidden></div>
-      </div>
+      <div class="objective-banner" id="pearl-objective" role="status" aria-live="polite"><span class="obj-tag">而家要做咩</span><span class="obj-text" id="pearl-objective-text">目標：檢查各據點狀態，等待情報。</span></div>
     </div>
 
     <div class="sim-grid">
@@ -235,18 +223,35 @@
           <canvas class="gl" id="p3-gl" aria-label="3D 巡邏飛行：駕駛巡邏機飛越瓦胡島"></canvas>
           <div class="labels3d" id="p3-labels"></div>
           <div class="hud3d" id="p3-hud"></div>
+          <div class="toast3d" id="p3-toast" hidden role="status" aria-live="polite"></div>
           <div class="controls3d">
             <div class="joy" id="p3-joy" aria-label="虛擬搖桿：轉向與爬升下降"><div class="knob"></div><span class="joy-tag">搖桿 轉向／升降</span></div>
             <div class="btns3d">
               <div class="throttle"><label for="p3-throttle">油門</label><input type="range" aria-label="油門" id="p3-throttle" min="25" max="100" value="58"></div>
               <div class="row">
+                <button type="button" class="btn3d toggle-on" id="p3-autopilot" aria-pressed="true">🧭 自動導航：開</button>
                 <button type="button" class="btn3d" id="p3-pause">⏸ 暫停</button>
+                <button type="button" class="btn3d" id="p3-skip">跳過飛行</button>
                 <button type="button" class="btn3d big" id="p3-exit">返回 2D 調度地圖</button>
               </div>
             </div>
           </div>
         </div>
-        <p class="help3d" id="pearl-3d-help" hidden><b>3D 巡邏教學</b>：左搖桿左右轉向、上下爬升／下降；油門滑桿控制速度；電腦可用 <b>WASD／方向鍵</b>（W 爬升、S 下降、A/D 轉向），拖動畫面可環顧。飛近標示據點即可確認巡邏。進入 3D 時調度時鐘會暫停，返回後繼續，不影響分數。</p>
+        <div class="flight-brief" id="p3-brief" hidden aria-live="polite">
+          <p class="kicker">飛行簡報 · 3D 巡邏</p>
+          <h3>今次飛去邊、要做咩？</h3>
+          <ul class="brief-list">
+            <li><b>目的地：</b>依次飛近確認三個據點——奧帕納雷達站、珍珠港／福特島、希卡姆機場。畫面大箭嘴會指向最近一個未確認據點。</li>
+            <li><b>點算完成：</b>飛近據點就會自動確認（✓），三個都確認即完成巡邏，之後按「返回 2D 調度地圖」繼續值班。巡邏期間調度時鐘暫停，不影響分數。</li>
+            <li><b>點操控：</b>左邊搖桿左右轉向、上下爬升／下降；油門滑桿控制速度；電腦用 WASD／方向鍵，拖動畫面環顧。</li>
+            <li><b>唔怕迷路：</b>「自動導航」預設開啟，你不操控時飛機會輕輕朝目標修正；你推搖桿時以你為準。也可以隨時「跳過飛行」，不扣分。</li>
+          </ul>
+          <div class="btn-row">
+            <button type="button" class="btn" id="p3-brief-start">開始飛行</button>
+            <button type="button" class="btn ghost" id="p3-brief-cancel">唔飛，返回地圖</button>
+          </div>
+        </div>
+        <p class="help3d" id="pearl-3d-help" hidden><b>點玩</b>：跟住畫面大箭嘴飛近據點確認；搖桿轉向／升降，油門控制速度，電腦 WASD／方向鍵。自動導航預設開，不操控也會朝目標修正；「跳過飛行」不扣分。</p>
         <div class="fallback3d" id="pearl-3d-fallback" hidden>此裝置未能啟動 WebGL 3D，已自動退回 2D 調度地圖，遊戲照常進行。</div>
         <div class="base-chips" id="base-chips" aria-label="選擇據點"></div>
       </div>
@@ -282,10 +287,6 @@
           </div>
         </div>
 
-        <div class="panel" id="quest-panel" aria-label="任務日誌">
-          <h3>任務日誌 <span class="sub">完成有經驗獎勵</span></h3>
-          <ul class="quest-list" id="quest-list"></ul>
-        </div>
 
         <div class="panel" id="command-panel" aria-label="選定據點與命令面板">
           <h3><span id="sel-name">珍珠港／福特島</span><span class="sub base-status" id="sel-status">一般值班</span></h3>
@@ -309,14 +310,49 @@
           <div class="cmd-grid" id="cmd-grid"></div>
         </div>
 
+        <div class="tab-box" aria-label="更多資訊分頁">
+          <div class="tab-bar" role="tablist" data-tabs="pearl">
+            <button type="button" role="tab" data-tab="feed" aria-selected="true">情報<span class="tab-dot" hidden></span></button>
+            <button type="button" role="tab" data-tab="quest" aria-selected="false">任務<span class="tab-dot" hidden></span></button>
+            <button type="button" role="tab" data-tab="journal" aria-selected="false">日誌<span class="tab-dot" hidden></span></button>
+            <button type="button" role="tab" data-tab="status" aria-selected="false">狀態<span class="tab-dot" hidden></span></button>
+          </div>
+          <div data-tab-panel="feed" data-tabs-panel="pearl">
         <div class="panel" id="feed-panel" aria-label="情報 feed">
           <h3>情報 Feed <span class="sub" id="feed-sub">最新在最上</span> <span class="new-badge" id="feed-badge" hidden>新情報</span></h3>
           <ol class="feed" id="feed"></ol>
         </div>
-
+          </div>
+          <div data-tab-panel="quest" data-tabs-panel="pearl" hidden>
+        <div class="panel" id="quest-panel" aria-label="任務日誌">
+          <h3>任務日誌 <span class="sub">完成有經驗獎勵</span></h3>
+          <ul class="quest-list" id="quest-list"></ul>
+        </div>
+          </div>
+          <div data-tab-panel="journal" data-tabs-panel="pearl" hidden>
         <div class="panel" id="journal-panel" aria-label="值班日誌">
           <h3>值班日誌 <span class="sub">自動記錄你的決定</span></h3>
           <ol class="journal" id="journal"></ol>
+        </div>
+          </div>
+          <div data-tab-panel="status" data-tabs-panel="pearl" hidden>
+        <div class="panel" id="pearl-status-panel" aria-label="角色與部隊狀態">
+          <h3>角色與部隊狀態</h3>
+          <div class="meters" id="meters"></div>
+      <div class="char-bar" aria-label="角色狀態">
+        <div class="avatar small" aria-hidden="true">
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="17" fill="#e8c39a"/><path d="M28 34 Q50 12 72 34 L72 40 Q50 30 28 40 Z" fill="#16324a"/><rect x="26" y="38" width="48" height="6" rx="3" fill="#e0aa4e"/><path d="M18 92 Q22 62 50 62 Q78 62 82 92 Z" fill="#1d4258"/><path d="M42 64 L50 78 L58 64 L54 62 L50 68 L46 62 Z" fill="#eef3f6"/></svg>
+        </div>
+        <div class="char-id"><b id="char-title">陳參謀</b><span id="char-rank">少校參謀 · 情報判讀</span></div>
+        <div class="xp-wrap">
+          <div class="xp-head"><span id="xp-level">Lv.1</span><b id="xp-text">經驗 0 / 100</b></div>
+          <div class="xp-bar"><i id="xp-fill"></i></div>
+        </div>
+        <div class="skill-chips" id="skill-chips"></div>
+        <div class="levelup" id="levelup" hidden></div>
+      </div>
+        </div>
+          </div>
         </div>
       </div>
     </div>
@@ -437,7 +473,7 @@
           <button type="button" id="h-sp-2">2x</button>
           <button type="button" id="h-sp-4">4x</button>
         </div>
-        <div class="meters" id="hiro-meters"></div>
+        <div class="objective-banner" id="hiro-objective" role="status" aria-live="polite"><span class="obj-tag">而家要做咩</span><span class="obj-text" id="hiro-objective-text">目標：選擇視角，開始呢一日。</span></div>
       </div>
 
       <div class="sim-grid">
@@ -452,16 +488,28 @@
             <canvas class="gl" id="h3-gl" aria-label="3D 操控畫面"></canvas>
             <div class="labels3d" id="h3-labels"></div>
             <div class="hud3d" id="h3-hud"></div>
+            <div class="toast3d" id="h3-toast" hidden role="status" aria-live="polite"></div>
             <div class="controls3d">
               <div class="joy" id="h3-joy" aria-label="虛擬搖桿"><div class="knob"></div><span class="joy-tag" id="h3-joy-tag">搖桿</span></div>
               <div class="btns3d">
                 <div class="throttle" id="h3-throttle-wrap" hidden><label for="h3-throttle">油門</label><input type="range" aria-label="油門" id="h3-throttle" min="30" max="100" value="62"></div>
                 <div class="row">
                   <button type="button" class="btn3d big" id="h3-interact" hidden>互動</button>
+                  <button type="button" class="btn3d toggle-on" id="h3-autopilot" aria-pressed="true">🧭 自動導航：開</button>
                   <button type="button" class="btn3d" id="h3-pause">⏸ 暫停</button>
+                  <button type="button" class="btn3d" id="h3-skip">跳過飛行</button>
                   <button type="button" class="btn3d" id="h3-exit">返回 2D 地圖</button>
                 </div>
               </div>
+            </div>
+          </div>
+          <div class="flight-brief" id="h3-brief" hidden aria-live="polite">
+            <p class="kicker" id="h3-brief-kicker">飛行簡報</p>
+            <h3 id="h3-brief-title">今次要做咩？</h3>
+            <div id="h3-brief-body"></div>
+            <div class="btn-row">
+              <button type="button" class="btn" id="h3-brief-start">開始飛行</button>
+              <button type="button" class="btn ghost" id="h3-brief-cancel">返回</button>
             </div>
           </div>
           <p class="help3d" id="hiro-3d-help" hidden></p>
@@ -494,14 +542,30 @@
             </div>
           </div>
 
+          <div class="tab-box" aria-label="更多資訊分頁" style="order:3">
+            <div class="tab-bar" role="tablist" data-tabs="hiro">
+              <button type="button" role="tab" data-tab="quest" aria-selected="true">任務<span class="tab-dot" hidden></span></button>
+              <button type="button" role="tab" data-tab="journal" aria-selected="false">日誌<span class="tab-dot" hidden></span></button>
+              <button type="button" role="tab" data-tab="status" aria-selected="false">狀態<span class="tab-dot" hidden></span></button>
+            </div>
+            <div data-tab-panel="quest" data-tabs-panel="hiro">
           <div class="panel" style="order:3" aria-label="任務日誌">
             <h3>任務日誌 <span class="sub" id="h-quest-sub"></span></h3>
             <ul class="quest-list" id="h-quest-list"></ul>
           </div>
-
+            </div>
+            <div data-tab-panel="journal" data-tabs-panel="hiro" hidden>
           <div class="panel" style="order:4" aria-label="章節日誌">
             <h3>日誌 <span class="sub">自動記錄你的經歷與決定</span></h3>
             <ol class="journal" id="h-journal"></ol>
+          </div>
+            </div>
+            <div data-tab-panel="status" data-tabs-panel="hiro" hidden>
+          <div class="panel" aria-label="狀態">
+            <h3>狀態</h3>
+            <div class="meters" id="hiro-meters"></div>
+          </div>
+            </div>
           </div>
         </div>
       </div>
@@ -522,5 +586,6 @@
 <script src="js/engine-3d.js"></script>
 <script src="js/scenes-3d.js"></script>
 <script src="js/hiroshima.js"></script>
+<script src="js/ui-guide.js"></script>
 </body>
 </html>

@@ -37,12 +37,22 @@ function freshH(){
     approach3dDone:false,distTarget:null,started:false};
 }
 function setPhase(t){H.phase=t;$("hiro-phase").textContent=t;}
+/* 常駐目標橫額 */
+function refreshObjective(){
+  var el=$("hiro-objective-text");if(!el||!H)return;
+  var text=(!$("hiro-dialogue").hidden)
+    ?"目標：回應眼前對話——揀一個選項，故事會跟住推進。"
+    :(H.objectiveText||"目標：跟住畫面提示推進。");
+  if(el.textContent!==text)el.textContent=text;
+}
+function setObjective(text){if(H)H.objectiveText=text;refreshObjective();}
 function setClock(){$("hiro-clock").textContent=fmt(H.time);}
 function addJournal(text){
   H.journal.push({time:H.time,text:text});
   var li=document.createElement("li");
   li.innerHTML='<span class="j-time">'+fmt(H.time)+"</span>"+esc(text);
   var list=$("h-journal");list.insertBefore(li,list.firstChild);
+  if(window.TabGuide)TabGuide.notify("hiro","journal");
 }
 function setQuests(list){
   H.quests=list.map(function(q){return {id:q[0],tag:q[1],name:q[2],desc:q[3],state:q[4]||"active"};});
@@ -51,6 +61,7 @@ function setQuests(list){
 function questState(id,state){
   H.quests.forEach(function(q){if(q.id===id)q.state=state;});
   renderQuests();
+  if(state==="done"&&window.TabGuide)TabGuide.notify("hiro","quest");
 }
 function renderQuests(){
   $("h-quest-list").innerHTML=H.quests.map(function(q){
@@ -85,13 +96,15 @@ function showDialogue(cfg){
       var next=document.createElement("button");
       next.type="button";next.className="btn";next.textContent=cfg.nextLabel||"繼續";
       next.addEventListener("click",function(){
-        card.hidden=true;
+        card.hidden=true;refreshObjective();
         if(cfg.onDone)cfg.onDone(opt);
+        refreshObjective();
       });
       box.appendChild(next);next.focus();
     });
     box.appendChild(btn);
   });
+  refreshObjective();
   card.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function showAction(html){
@@ -237,7 +250,7 @@ function beginMain(mode){
   $("hiro-map-note").textContent=mode==="us"
     ?"示意圖：按真實相對位置繪製，非比例尺地圖"
     :"示意圖：相生橋、廣島城、太田川、紙屋町按真實相對位置繪製";
-  setClock();drawMap();
+  setClock();drawMap();refreshObjective();
   $("hiro-main").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function whiteFade(cb){
@@ -312,6 +325,7 @@ function startUS(){
   updateUSMeters();
   addJournal("提尼安島，凌晨。你是保羅・蒂貝茨上校，B-29「艾諾拉・蓋號」機長。");
   showFact("史實：1945年8月6日","美軍在提尼安島集結第509混合大隊。目標名單依次為廣島、小倉、長崎，均為當時尚未遭大規模轟炸的城市；命令要求目視投彈。");
+  setObjective("目標：出發前簡報——與四位機組逐一確認，揀回覆推進。");
   briefingIdx=0;nextBriefing();
 }
 function nextBriefing(){
@@ -321,6 +335,7 @@ function nextBriefing(){
     return;
   }
   var cfg=BRIEFING[briefingIdx];
+  setObjective("目標：出發前簡報（"+(briefingIdx+1)+"/"+BRIEFING.length+"）——與"+cfg.name+"確認，揀一個回覆。");
   showDialogue({name:cfg.name,role:cfg.role,line:cfg.line,options:cfg.options,
     nextLabel:briefingIdx===BRIEFING.length-1?"完成簡報":"下一位機組",
     onDone:function(){
@@ -330,6 +345,7 @@ function nextBriefing(){
 }
 function preflight(){
   setPhase("美國視角 · 起飛前檢查");
+  setObjective("目標：完成三項起飛前檢查（航線、油量、天氣），然後按「起飛」。");
   var el=showAction(
     "<h3>起飛前檢查</h3><p>凌晨的跑道燈一排排亮著。完成三項檢查後起飛——提尼安當地時間約 02:45（日本時間 01:45）。</p>"+
     '<div class="check-list">'+
@@ -355,9 +371,10 @@ function updateUSMeters(){
     "<span>高度 <b>"+H.altFt.toLocaleString()+" 呎</b></span>"+
     "<span>油量 <b>"+Math.round(H.fuel)+"%</b></span>"+
     "<span>位置 <b>"+(H.time<295?"提尼安 → 硫磺島":H.time<450?"硫磺島 → 日本本土":"接近廣島")+"</b></span>"+
-    (H.distTarget!==null?"<span>距決策點 <b>"+Math.max(0,Math.round(H.distTarget))+"（3D 單位）</b></span>":"");
+    (H.distTarget!==null?"<span>距決策點 <b>約 "+(Math.max(0,H.distTarget)*0.05).toFixed(1)+" 公里</b></span>":"");
 }
 function flightPanel(){
+  setObjective("目標：飛往廣島途中——可調整高度、檢查油量或與機組交談；事件會自動出現，接近廣島時進入 3D 駕駛。");
   var el=showAction(
     "<h3>飛行管理</h3><p>時鐘推進中（可暫停／加速）。你可調整高度、檢查油量，或與機組交談。接近廣島時會進入 3D 駕駛。</p>"+
     '<div class="cmd-grid">'+
@@ -447,6 +464,7 @@ var US_EVENTS=[
 ];
 function weatherEvent(){
   H.modal=true;
+  setObjective("目標：判讀天氣偵察報告——按命令要求，揀前往邊個目標城市。");
   var el=showAction(
     "<h3>天氣偵察報告判讀</h3>"+
     "<p>偵察機「直線衝刺號」等先行飛抵三個目標城市上空，報告如下。命令要求<b>目視投彈</b>，目標優先次序：廣島 → 小倉 → 長崎。</p>"+
@@ -479,6 +497,7 @@ function weatherEvent(){
 }
 function climbEvent(){
   H.modal=true;
+  setObjective("目標：調整高度至 29,000–32,000 呎並確認油量，然後進入投彈航線。");
   function render(){
     var el=showAction(
       "<h3>接近目標：高度與油量管理</h3>"+
@@ -505,7 +524,8 @@ function climbEvent(){
   render();
 }
 function approachEvent(){
-  H.modal=true;H.flightActive=false;hideAction();
+  H.modal=true;H.flightActive=false;H.approachPending=true;hideAction();
+  setObjective("目標：進入 3D 駕駛飛向相生橋決策點（可跳過飛行，直接去抉擇，不扣分）。");
   setPhase("美國視角 · 接近廣島");
   showDialogue({name:"托馬斯・費雷比少校",role:"投彈手",
     line:"機長，廣島在前方。相生橋清晰可見，城市在晨光下很平靜。進入投彈航線後，決定就在你手上——執行、中止，還是拒絕？",
@@ -513,11 +533,12 @@ function approachEvent(){
       sub:"親自操控 B-29 接近廣島（搖桿／WASD＋油門）",
       reply:"你握緊操縱桿。下方是河流、海岸與城市——不是地圖上的標記，而是真實的人住的地方。",
       journal:"接近廣島，進入 3D 駕駛飛向決策點。"}],
-    nextLabel:"開始 3D 駕駛",
-    onDone:function(){openUS3D();}});
+    nextLabel:"睇飛行簡報",
+    onDone:function(){showUSBrief();}});
 }
 function decisionPanel(){
-  H.modal=true;
+  H.modal=true;H.approachPending=false;
+  setObjective("目標：決策點——執行命令、以理由中止，還是拒絕？揀一個，後果會即時呈現。");
   questState("flight","done");
   setPhase("美國視角 · 決策點");
   var el=showAction(
@@ -536,6 +557,7 @@ function decisionPanel(){
 }
 function chooseDecision(dec){
   H.decision=dec;questState("decision","done");
+  setObjective("目標：閱讀你的選擇帶來的後果，然後前往結局反思。");
   if(dec==="execute"){
     H.time=495;setClock();
     addJournal("08:15，你執行命令。費雷比投下「小男孩」，飛機立即急轉脫離。");
@@ -602,6 +624,7 @@ function startJP(bg){
     ["aidq","主線","到救護站幫忙","在學校救護站協助照顧傷者"],
     ["evac","主線","疏散互助","帶鄰居到廣島城空地集合點"]
   ]);
+  setObjective("目標：清晨日常——先與家人道別，聽防空警報，然後"+BG_INFO[bg].workName+"。");
   addJournal("清晨 06:45，廣島。你是"+BG_INFO[bg].name+"，準備開始一天的工作。");
   showFact("史實：1945年8月的廣島","廣島是日本重要的軍事與工業城市，人口約 35 萬。1945 年夏，許多日本城市已遭轟炸，廣島卻相對完整——市民並不知道自己已被列為原子彈目標。");
   jpFamilyDialogue();
@@ -644,6 +667,7 @@ function jpFamilyDialogue(){
 }
 function jpNeighbourDialogue(){
   H.time=429;setClock(); /* 07:09 */
+  setObjective("目標：防空警報響起——揀點樣應對，警報解除後去工作。");
   showDialogue({name:"鄰居",role:"街口（教學情境合成人物）",
     line:"防空警報響起，鄰居抬頭望天：「又來了……只看到一兩架飛機，可能是偵察機吧？」人們陸續走進防空壕。",
     options:[
@@ -663,6 +687,9 @@ function jpNeighbourDialogue(){
 function jpActionPanel(){
   if(H.jpStage==="work"){
     var target=BG_INFO[H.bg].workLoc;
+    setObjective(H.loc===target
+      ?"目標：已到"+LOC_NAMES[target]+"——按「開始工作」。"
+      :"目標：前往"+LOC_NAMES[target]+BG_INFO[H.bg].workName+"——用下方地點按鈕，或「🚶 3D 步行」親自走過去。");
     if(H.loc===target){
       var el=showAction("<h3>"+BG_INFO[H.bg].workName+"</h3><p>"+BG_INFO[H.bg].workLine+"</p>"+
         '<div class="btn-row"><button type="button" class="btn" id="jp-work">開始工作</button></div>');
@@ -680,6 +707,8 @@ function jpActionPanel(){
       ["evac","castle","疏散互助","帶鄰居到廣島城空地集合"]
     ];
     var remaining=tasks.filter(function(t){return !H.helpDone[t[0]];});
+    if(remaining.length)setObjective("目標：閃光之後互助求生（已完成 "+(4-remaining.length)+"/4）——下一項：去"+LOC_NAMES[remaining[0][1]]+"「"+remaining[0][2]+"」。");
+    else setObjective("目標：四項互助已完成——按「前往結局反思」。");
     if(!remaining.length){
       var el2=showAction("<h3>黃昏之前</h3><p>你找到了家人，取了水，在救護站幫過忙，也把鄰居帶到集合點。城市還在冒煙，但人與人之間互相扶持——這是被爆者回憶中反覆出現的畫面。</p>"+
         '<div class="btn-row"><button type="button" class="btn" id="jp-ending">前往結局反思</button></div>');
@@ -705,6 +734,7 @@ function jpActionPanel(){
 }
 function jpWorkDone(){
   H.time=490;setClock(); /* 08:10 */
+  setObjective("目標：工作剛開始——按「繼續清晨日常」。");
   questState("morning","done");
   addJournal("08:10，工作剛開始不久。天空晴朗，城市如常運轉。");
   var el=showAction("<h3>08:10</h3><p>陽光很好。遠處傳來飛機聲——大概又是偵察機吧，人們這樣想。</p>"+
@@ -836,27 +866,50 @@ function showEnding(mode){
    3D 整合：珍珠港巡邏 / 廣島駕駛與步行
 ============================================================ */
 var pearl3d=null,pearl3dOpen=false,pearlPausedBy3d=false,pearlChecked={};
+var PEARL_TARGETS={opana:{name:"奧帕納雷達站",x:30,z:-251,y:118},
+  pearl:{name:"珍珠港／福特島",x:-84,z:99,y:118},
+  hickam:{name:"希卡姆機場",x:-8,z:160,y:118}};
+function pearlCheckedCount(){
+  return Object.keys(PEARL_TARGETS).filter(function(k){return pearlChecked[k];}).length;
+}
 function pearlObjective(){
-  var names={opana:"奧帕納雷達站",pearl:"珍珠港／福特島",hickam:"希卡姆機場"};
-  var left=Object.keys(names).filter(function(k){return !pearlChecked[k];});
-  if(!left.length)return "巡邏完成：三個據點已確認。按「返回 2D 調度地圖」繼續值班。";
-  return "3D 巡邏：飛近確認 "+left.map(function(k){return names[k];}).join("、")+"（搖桿轉向／升降，油門控制速度）";
+  if(pearlCheckedCount()>=3)return "✓ 巡邏完成：三個據點已確認。按「返回 2D 調度地圖」繼續值班。";
+  return "3D 巡邏：跟住大箭嘴，飛近確認據點（已確認 "+pearlCheckedCount()+"/3）";
+}
+function pearlTarget(st){
+  var best=null,bd=1e18;
+  Object.keys(PEARL_TARGETS).forEach(function(k){
+    if(pearlChecked[k])return;
+    var t=PEARL_TARGETS[k],d=Math.hypot(st.x-t.x,st.z-t.z);
+    if(d<bd){bd=d;best=t;}
+  });
+  if(!best)return null;
+  return {name:best.name,x:best.x,z:best.z,y:best.y,
+    progressText:"巡邏進度：已確認 "+pearlCheckedCount()+" / 3 個據點",
+    progressPct:pearlCheckedCount()/3*100};
 }
 function openPearl3D(){
   if(!pearl3d){
     pearl3d=window.Stage3D.create({
       canvas:$("p3-gl"),labelsEl:$("p3-labels"),hudEl:$("p3-hud"),joyEl:$("p3-joy"),
       throttleEl:$("p3-throttle"),pauseBtn:$("p3-pause"),exitBtn:$("p3-exit"),
+      autopilotBtn:$("p3-autopilot"),skipBtn:$("p3-skip"),toastEl:$("p3-toast"),
+      target:pearlTarget,
+      formatDist:function(d){return "約 "+(d*0.09).toFixed(1)+" 公里";},
+      onSkip:function(){
+        if(pearl3d)pearl3d.toast("已跳過飛行，不扣分——返回調度地圖。");
+        setTimeout(closePearl3D,450);
+      },
       mode:"flight",bounds:620,minY:26,maxY:300,altScale:38,speedScale:2.6,
       minSpeed:20,maxSpeed:62,climbRate:34,fog:[320,1150],
       objective:pearlObjective,
-      hudExtra:function(st){
-        var d=Math.hypot(st.x+84,st.z-99);
-        return "<span>距珍珠港 <b>"+Math.round(d)+"（3D 單位）</b></span>";
-      },
       onMarkerNear:function(m){
         if(["opana","pearl","hickam"].indexOf(m.id)>=0&&!pearlChecked[m.id]){
           pearlChecked[m.id]=true;m.done=true;pearl3d.refreshLabels();
+          var nxt=pearlTarget(pearl3d.state);
+          pearl3d.toast(nxt
+            ?"✓ 已確認："+PEARL_TARGETS[m.id].name+"（"+pearlCheckedCount()+"/3）——下一個目標："+nxt.name
+            :"✓ 已確認："+PEARL_TARGETS[m.id].name+"——巡邏完成！按「返回 2D 調度地圖」繼續值班。");
         }
       },
       onExit:closePearl3D
@@ -864,7 +917,7 @@ function openPearl3D(){
     if(!pearl3d){$("pearl-3d-fallback").hidden=false;return;}
     pearl3d.setScene(window.Scenes3D.buildOahu(),{x:-60,y:118,z:330,yaw:0.12});
   }
-  pearl3dOpen=true;
+  pearl3dOpen=true;$("p3-brief").hidden=true;
   $("map").hidden=true;$("pearl-3d").hidden=false;$("pearl-3d-help").hidden=false;
   $("pearl-map-title").textContent="瓦胡島 3D 巡邏飛行";
   $("pearl-3d-toggle").textContent="切換 2D 調度地圖";
@@ -886,34 +939,85 @@ function closePearl3D(){
   pearlPausedBy3d=false;
 }
 $("pearl-3d-toggle").addEventListener("click",function(){
-  if(pearl3dOpen)closePearl3D();else openPearl3D();
+  if(pearl3dOpen){closePearl3D();return;}
+  var brief=$("p3-brief");
+  if(brief.hidden){brief.hidden=false;brief.scrollIntoView({behavior:"smooth",block:"nearest"});}
+  else brief.hidden=true;
 });
+$("p3-brief-start").addEventListener("click",function(){
+  $("p3-brief").hidden=true;openPearl3D();
+});
+$("p3-brief-cancel").addEventListener("click",function(){$("p3-brief").hidden=true;});
 
 /* ---- 廣島 3D（駕駛 / 步行共用舞台） ---- */
 var hiro3d=null,hiro3dOpen=false,hiro3dMode=null;
 var LOC3D={home:[-8,66],kamiyacho:[2,30],aioi:[-48,-28],castle:[-16,-80],
   river:[-94,42],aid:[66,14],station:[126,-40],cityhall:[24,52]};
+var LOC3D_SCENE={home:[-8,66],kamiyacho:[2,30],aioi:[-48,-28],castle:[-16,-96],
+  river:[-94,42],aid:[66,6],station:[126,-40],cityhall:[24,58]};
+function jpTargetLoc(){
+  if(!H||H.mode!=="jp")return null;
+  if(H.jpStage==="family")return "home";
+  if(H.jpStage==="neighbour")return BG_INFO[H.bg].workLoc;
+  if(H.jpStage==="work")return BG_INFO[H.bg].workLoc;
+  if(H.jpStage==="help"){
+    var order=[["family","home"],["water","river"],["aidq","aid"],["evac","castle"]];
+    for(var i=0;i<order.length;i++)if(!H.helpDone[order[i][0]])return order[i][1];
+    return null;
+  }
+  return null;
+}
+function hiroTarget(st){
+  if(!H)return null;
+  if(hiro3dMode==="flight"){
+    if(H.approach3dDone)return null;
+    var d=Math.hypot(st.x+100,st.z+40);
+    if(!H.approachStartDist||H.approachStartDist<d)H.approachStartDist=d;
+    return {name:"相生橋決策點",x:-100,z:-40,y:238,
+      progressText:"飛近決策點即進入抉擇（唔係瞄準計分）",
+      progressPct:clamp((1-d/H.approachStartDist)*100,0,100)};
+  }
+  if(hiro3dMode==="walk"){
+    var loc=jpTargetLoc();if(!loc)return null;
+    var p=LOC3D_SCENE[loc];
+    var done=Object.keys(H.helpDone||{}).filter(function(k){return H.helpDone[k];}).length;
+    return {name:LOC_NAMES[loc],x:p[0],z:p[1],
+      progressText:H.jpStage==="help"
+        ?"互助進度：已完成 "+done+" / 4——跟住箭嘴走，走近按「互動」"
+        :"跟住箭嘴走，走近標示地點按「互動」",
+      progressPct:H.jpStage==="help"?done/4*100:undefined};
+  }
+  return null;
+}
 function ensureHiro3D(){
   if(hiro3d)return hiro3d;
   hiro3d=window.Stage3D.create({
     canvas:$("h3-gl"),labelsEl:$("h3-labels"),hudEl:$("h3-hud"),joyEl:$("h3-joy"),
     throttleEl:$("h3-throttle"),pauseBtn:$("h3-pause"),exitBtn:$("h3-exit"),
     interactBtn:$("h3-interact"),mode:"walk",bigPlane:true,
+    autopilotBtn:$("h3-autopilot"),skipBtn:$("h3-skip"),toastEl:$("h3-toast"),
+    target:hiroTarget,
+    formatDist:function(d){
+      return hiro3dMode==="flight"?"約 "+(d*0.05).toFixed(1)+" 公里":"約 "+Math.round(d*5)+" 米";
+    },
+    onSkip:function(){skipUSFlight();},
     bounds:200,fog:[90,520],sky:[0.62,0.72,0.8],
     objective:function(st){
       if(!H)return "";
       if(hiro3dMode==="flight"){
-        return H.approach3dDone?"已抵達決策點":"3D 駕駛：飛向相生橋決策點（搖桿轉向／升降，油門控制速度，自動水平輔助）";
+        return H.approach3dDone?"✓ 已抵達決策點":"3D 駕駛 B-29：跟住大箭嘴飛向相生橋決策點";
       }
-      return "3D 步行：搖桿移動、拖動轉視角（WASD 亦可），走近標示地點按「互動」";
+      var loc=jpTargetLoc();
+      return loc?"3D 步行：跟住大箭嘴前往「"+LOC_NAMES[loc]+"」，走近按「互動」"
+                :"3D 步行：搖桿移動、拖動轉視角（WASD 亦可），走近標示地點按「互動」";
     },
     hudExtra:function(st){
       if(!H)return "";
       if(hiro3dMode==="flight"){
-        var d=Math.hypot(st.x+100,st.z+40);H.distTarget=d;
-        return "<span>距決策點 <b>"+Math.round(d)+"（3D 單位）</b></span><span>時間 <b>08:09 後</b></span>";
+        H.distTarget=Math.hypot(st.x+100,st.z+40);
+        return '<span class="hud-small">時間 <b>08:09 後</b></span>';
       }
-      return "<span>時間 <b>"+fmt(H.time)+"</b></span><span>體力 <b>"+Math.round(H.stamina)+"%</b></span>";
+      return '<span class="hud-small">時間 <b>'+fmt(H.time)+'</b></span><span class="hud-small">體力 <b>'+Math.round(H.stamina)+"%</b></span>";
     },
     placeName:function(st){
       var best="街道",bd=1e9;
@@ -952,7 +1056,7 @@ function ensureHiro3D(){
       if(wasFlight&&H&&!H.approach3dDone){
         var el=showAction("<h3>已返回 2D 航線地圖</h3><p>決策點仍在前方。準備好後重新進入 3D 駕駛，飛近相生橋。</p>"+
           '<div class="btn-row"><button type="button" class="btn" id="us-reenter3d">重新進入 3D 駕駛</button></div>');
-        $("us-reenter3d").addEventListener("click",openUS3D);
+        $("us-reenter3d").addEventListener("click",showUSBrief);
       }else if(H&&H.mode==="jp"){
         syncLocFrom3D();jpActionPanel();
       }
@@ -984,12 +1088,76 @@ function showHiro3DStage(helpHtml){
 }
 function closeHiro3D(){
   if(hiro3d)hiro3d.close();
+  var brief=$("h3-brief");if(brief)brief.hidden=true;
   hiro3dOpen=false;hiro3dMode=null;
   var stage=$("hiro-3d");if(stage)stage.hidden=true;
   var help=$("hiro-3d-help");if(help)help.hidden=true;
   var map=$("hiro-map");if(map)map.hidden=false;
   var tg=$("hiro-3d-toggle");
   if(tg&&H)tg.textContent=H.mode==="us"?"✈ 3D 駕駛":"🚶 3D 步行";
+}
+function skipUSFlight(){
+  if(!H)return;
+  if(H.approachPending||H.time>=489){
+    H.approach3dDone=true;H.time=Math.max(H.time,492);setClock();
+    addJournal("跳過 3D 駕駛（不扣分），直接抵達相生橋上空決策點。");
+    closeHiro3D();decisionPanel();
+  }else{
+    closeHiro3D();flightPanel();
+    showFact("已跳過試飛","不扣分。接近廣島（08:09）時會再進入 3D 駕駛，飛向相生橋決策點；到時也可以跳過。");
+  }
+}
+var pendingBriefStart=null,pendingBriefCancel=null;
+function showBrief(cfg){
+  $("h3-brief-kicker").textContent=cfg.kicker;
+  $("h3-brief-title").textContent=cfg.title;
+  $("h3-brief-body").innerHTML=cfg.body;
+  $("h3-brief-start").textContent=cfg.startLabel;
+  $("h3-brief-cancel").textContent=cfg.cancelLabel||"返回";
+  pendingBriefStart=cfg.onStart;pendingBriefCancel=cfg.onCancel||null;
+  var brief=$("h3-brief");brief.hidden=false;
+  brief.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+$("h3-brief-start").addEventListener("click",function(){
+  $("h3-brief").hidden=true;
+  if(pendingBriefStart)pendingBriefStart();
+});
+$("h3-brief-cancel").addEventListener("click",function(){
+  $("h3-brief").hidden=true;
+  if(pendingBriefCancel)pendingBriefCancel();
+});
+function showUSBrief(){
+  var approach=H&&(H.approachPending||H.time>=489);
+  showBrief({
+    kicker:"飛行簡報 · B-29「艾諾拉・蓋號」",
+    title:"今次飛去邊、要做咩？",
+    body:'<ul class="brief-list">'+
+      "<li><b>目的地：</b>廣島市中心上空的<b>相生橋決策點</b>。畫面大箭嘴會指向決策點，並顯示距離與進度。</li>"+
+      "<li><b>點算完成：</b>飛近決策點就會自動進入抉擇——執行命令、以理由中止、還是拒絕。這不是瞄準遊戲，沒有投彈得分。</li>"+
+      "<li><b>點操控：</b>左邊搖桿左右轉向、上下爬升／下降；油門滑桿控制速度；電腦用 WASD／方向鍵，拖動畫面環顧。</li>"+
+      "<li><b>唔怕迷路：</b>「自動導航」預設開啟，你不操控時飛機會輕輕朝決策點修正；你推搖桿時以你為準。也可以按「跳過飛行」直接去抉擇，不扣分、劇情照行。</li>"+
+      "</ul>",
+    startLabel:"開始飛行",
+    cancelLabel:approach?"唔飛，直接去決策點":"返回航線地圖",
+    onStart:openUS3D,
+    onCancel:function(){ if(approach)skipUSFlight(); }
+  });
+}
+function showJPBrief(){
+  var loc=jpTargetLoc();
+  var dest=loc?LOC_NAMES[loc]:"標示地點";
+  showBrief({
+    kicker:"步行提示 · 廣島街道",
+    title:"去邊、做咩？",
+    body:'<ul class="brief-list">'+
+      "<li><b>目的地：</b>"+dest+"。畫面大箭嘴會指向目的地，並顯示距離。</li>"+
+      "<li><b>點做：</b>左邊搖桿移動，拖動畫面轉視角；電腦用 WASD／方向鍵＋滑鼠拖動。走近標示地點後按<b>「互動」</b>。</li>"+
+      "<li>不想步行也可以返回 2D 地圖，用下方地點按鈕移動，劇情一樣。</li>"+
+      "</ul>",
+    startLabel:"開始步行",
+    cancelLabel:"返回 2D 地圖",
+    onStart:openJP3D
+  });
 }
 function openUS3D(){
   var ctl=ensureHiro3D();
@@ -1008,8 +1176,9 @@ function openUS3D(){
   }
   $("h3-throttle-wrap").hidden=false;
   $("h3-interact").hidden=true;
+  $("h3-autopilot").hidden=false;$("h3-skip").hidden=false;
   $("h3-joy-tag").textContent="搖桿 轉向／升降";
-  showHiro3DStage("<b>3D 駕駛教學</b>：左搖桿左右轉向、上下爬升／下降；油門滑桿控制速度；電腦 <b>WASD／方向鍵</b>（W 爬升、S 下降、A/D 轉向），拖動畫面環顧。自動水平輔助會保持機身平穩。飛近<b>相生橋決策點</b>後，進入執行／中止／拒絕的抉擇——沒有瞄準得分。");
+  showHiro3DStage("<b>點玩</b>：跟住畫面大箭嘴飛向<b>相生橋決策點</b>；搖桿轉向／升降，油門控制速度，電腦 WASD／方向鍵。自動導航預設開，不操控也會朝目標修正；「跳過飛行」可直接去抉擇，不扣分。");
   ctl.open();
 }
 function openJP3D(){
@@ -1024,8 +1193,9 @@ function openJP3D(){
   ctl.setScene(window.Scenes3D.buildHiroCity(H.after),
     {x:sp[0],y:1.7,z:sp[1],yaw:sp[2]});
   $("h3-throttle-wrap").hidden=true;
+  $("h3-autopilot").hidden=true;$("h3-skip").hidden=true;
   $("h3-joy-tag").textContent="搖桿 移動";
-  showHiro3DStage("<b>3D 步行教學</b>：左搖桿移動，拖動畫面轉視角；電腦 <b>WASD／方向鍵</b>移動＋滑鼠拖動。走近標示地點（家人、電車、橋、救護站）按<b>「互動」</b>。建築有碰撞邊界，不會穿牆或掉出地圖。");
+  showHiro3DStage("<b>點玩</b>：跟住畫面大箭嘴前往目標地點；搖桿移動、拖動轉視角，電腦 WASD／方向鍵。走近後按<b>「互動」</b>。");
   ctl.open();
 }
 function refreshHiro3DScene(){
@@ -1044,17 +1214,14 @@ $("hiro-3d-toggle").addEventListener("click",function(){
     else if(wasFlight&&!H.approach3dDone&&H.time>=489){
       var el=showAction("<h3>已返回 2D 航線地圖</h3><p>決策點仍在前方。準備好後重新進入 3D 駕駛。</p>"+
         '<div class="btn-row"><button type="button" class="btn" id="us-reenter3d">重新進入 3D 駕駛</button></div>');
-      $("us-reenter3d").addEventListener("click",openUS3D);
+      $("us-reenter3d").addEventListener("click",showUSBrief);
     }
     return;
   }
   if(H.mode==="us"){
-    if(H.time<489){
-      showFact("3D 駕駛","接近廣島（08:09）時會自動進入 3D 駕駛；你也可以現在先試飛接近航線，決策點在相生橋上空。");
-    }
-    openUS3D();
+    showUSBrief();
   }else if(H.mode==="jp"){
-    openJP3D();
+    showJPBrief();
   }
 });
 
