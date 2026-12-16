@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>珍珠港事件 Simulator｜即時調度 · 1941年12月7日</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="wrap">
+  <!-- ===== Loading ===== -->
+  <div class="loading" id="loading" role="status" aria-label="遊戲載入中">
+    <svg class="radar-svg" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="96" fill="#0b1e30" stroke="#2f6b4f" stroke-width="2"/>
+      <circle cx="100" cy="100" r="70" fill="none" stroke="#2f6b4f"/>
+      <circle cx="100" cy="100" r="44" fill="none" stroke="#2f6b4f"/>
+      <path d="M38 118 L62 92 L92 80 L126 78 L152 96 L158 118 L138 140 L104 148 L66 142 L44 132 Z"
+        fill="#2e5d4b" stroke="#c9bda0" stroke-width="2"/>
+      <g class="sweep-g">
+        <path d="M100 100 L100 6 A94 94 0 0 1 166 33 Z" fill="rgba(111,199,154,.35)"/>
+        <line x1="100" y1="100" x2="100" y2="6" stroke="#6fc79a" stroke-width="2.5"/>
+      </g>
+      <circle cx="108" cy="86" r="4" fill="#f0c46c"/>
+      <circle cx="82" cy="126" r="4" fill="#e06a5e"/>
+      <circle cx="100" cy="100" r="3.5" fill="#f2ead6"/>
+    </svg>
+    <h2>珍珠港事件 Simulator</h2>
+    <p class="load-status" id="load-status">接通奧帕納雷達站…</p>
+    <div class="load-bar" aria-hidden="true"><i id="load-fill"></i></div>
+    <span class="load-pct" id="load-pct">0%</span>
+    <button class="btn ghost" id="load-skip" type="button">跳過載入</button>
+  </div>
+
+  <!-- ===== 遊戲名主畫面 / 規則與目標 ===== -->
+  <section class="title-screen" id="screen-title" hidden>
+    <span class="stamp">中三歷史科專題研習 · 用 AI 創作歷史：第二次世界大戰</span>
+    <svg class="title-island" viewBox="0 0 520 150" aria-hidden="true">
+      <circle cx="452" cy="34" r="20" fill="#f0c46c" opacity=".9"/>
+      <path d="M20 118 L90 74 L170 52 L270 42 L370 52 L450 82 L500 118 L500 132 L20 132 Z"
+        fill="#1d4258" stroke="#c9bda0" stroke-width="2"/>
+      <path d="M0 132 Q65 122 130 132 T260 132 T390 132 T520 132 L520 150 L0 150 Z" fill="#0e3049"/>
+      <circle cx="276" cy="58" r="5" fill="#6fc79a"/>
+      <circle cx="206" cy="96" r="5" fill="#e06a5e"/>
+      <circle cx="392" cy="92" r="5" fill="#f0c46c"/>
+    </svg>
+    <h1 class="game-title">珍珠港事件 Simulator<span class="en">PEARL HARBOR · 7 DEC 1941</span></h1>
+    <p class="game-sub">1941年12月7日 · 瓦胡島值日參謀</p>
+    <div class="title-terms">
+      <span class="chip">歷史詞語 <b>「戰爭警告」</b></span>
+      <span class="chip">歷史詞語 <b>「奧帕納雷達站」</b></span>
+      <span class="chip">歷史詞語 <b>「虎！虎！虎！」</b></span>
+    </div>
+    <div class="chapter-grid" role="group" aria-label="選擇章節">
+      <button type="button" class="chapter-card sel" id="chapter-pearl" aria-pressed="true">
+        <span class="ch-tag">功課主體 · 三個必用詞語</span>
+        <b>主專題：珍珠港事件</b>
+        <span>1941年12月7日，瓦胡島值日參謀即時調度。老師評分對照以本章為準。</span>
+        <span class="ch-state" id="chapter-pearl-state">● 已選擇</span>
+      </button>
+      <button type="button" class="chapter-card" id="chapter-hiro" aria-pressed="false">
+        <span class="ch-tag">延伸反思 · 不取代主專題</span>
+        <b>延伸章節：廣島原子彈</b>
+        <span>1945年8月6日。可選美國機長或日本市民視角，思考命令、選擇與代價。</span>
+        <span class="ch-state" id="chapter-hiro-state">○ 點選選擇</span>
+      </button>
+    </div>
+    <div class="rules" id="rules-hiro" aria-label="延伸章節規則與目標" hidden>
+      <h3>規則與目標（延伸章節）</h3>
+      <h4>玩法</h4>
+      <ul>
+        <li><b>先選視角</b>：美國——B-29「艾諾拉・蓋號」機長保羅・蒂貝茨上校；日本——廣島市民（電車司機／市政府職員／醫護人員）。</li>
+        <li><b>美國線</b>：出發前簡報與機組對話、航線地圖即時飛行（可暫停加速）、天氣報告判讀、油量與高度管理；接近廣島時進入 <b>3D 駕駛</b>（搖桿轉向升降＋油門），飛到決策點才面對執行／中止／拒絕命令的抉擇。</li>
+        <li><b>日本線</b>：以 <b>3D 第一人稱步行</b>在廣島街道移動（搖桿移動、拖動轉視角），走近人物與地點互動；清晨日常之後，08:15 閃光，尋找家人、取水、到救護站幫忙、疏散互助。</li>
+        <li><b>兩線共通</b>：任務日誌、NPC 對話（教學情境演繹，非逐字記錄）、史實小知識卡、結局反思與歷史爭議不同觀點。</li>
+      </ul>
+      <h4>目標</h4>
+      <p>不是得分，也不是重演爆炸奇觀：投彈一刻只會淡白與靜默。目標是理解<b>命令如何下達、個人有多少選擇、平民付出了甚麼代價</b>，並紀念受害者。本章為延伸反思，<b>不取代</b>珍珠港主專題的 3 個必用詞語與老師評分對照。</p>
+      <h4>操作方式</h4>
+      <p>電話直向：地圖在上，點選地點或按鈕行動；美國線時鐘可暫停與加速，關鍵抉擇會自動暫停讓你思考。</p>
+    </div>
+    <div class="rules" id="rules-pearl" aria-label="規則與目標">
+      <h3>規則與目標</h3>
+      <h4>玩法</h4>
+      <ul>
+        <li><b>即時地圖調度</b>：瓦胡島地圖上有巡邏機、不明機群與救援單位移動，情報一條接一條湧入。</li>
+        <li><b>3D 巡邏飛行</b>：地圖上方按「3D 巡邏飛行」，親自駕駛巡邏機飛越珍珠港、福特島、希卡姆與奧帕納一帶（虛擬搖桿／WASD），再切回 2D 調度。</li>
+        <li><b>時鐘會推進</b>：06:00 到約 09:10，可隨時暫停、1x／2x／4x 加速，課堂上可以慢慢想。</li>
+        <li><b>數量自己決定</b>：點選據點下令——提高警戒、分散飛機、防空就位、戰機升空、派救援隊，派多少隊由你決定；命令需時執行，太早全面警戒會令部隊疲勞。</li>
+        <li><b>NPC 對話與任務</b>：與肖特、金梅爾、泰勒及奧帕納操作員對話，影響信任與情報速度；完成主線／支線任務獲得經驗，升級解鎖更強命令。</li>
+        <li><b>3 個歷史階段</b>：階段一 11月27日「戰爭警告」部署、階段二 清晨判讀戒備、階段三 空襲調度；每階段有一個 A / B 最後命令。</li>
+      </ul>
+      <h4>目標</h4>
+      <p>及時判讀情報、發出警報、組織救援、完成任務，爭取更高評級。<b>目標不是阻止歷史發生，也不是擊落飛機</b>——分數只代表你在有限情報下的調度判斷，結局會回到真實歷史並紀念死傷者。</p>
+      <h4>操作方式</h4>
+      <p>電話直向：地圖在上，點選地圖據點或據點按鈕，再在下方命令面板落命令；關鍵狀態（時鐘、角色、經驗）常駐顯示。</p>
+    </div>
+    <button class="btn start-big" id="btn-title-start" type="button">開始遊戲</button>
+    <p style="color:var(--muted);margin:14px 0 0" id="title-start-note">開始後先建立你的參謀角色，再進入值班。完全自包含、離線可玩。</p>
+  </section>
+
+
+  <header class="board" id="board" hidden>
+    <span class="stamp">中三歷史科專題研習 · 用 AI 創作歷史：第二次世界大戰</span>
+    <h1>珍珠港事件 Simulator
+      <span class="en">PEARL HARBOR · REAL-TIME DISPATCH · 7 DEC 1941</span>
+    </h1>
+    <p class="lede">這次不是逐頁答題：你是瓦胡島司令部的<strong>值日參謀</strong>，時鐘會自己推進，巡邏機在地圖上飛、不明機群逐步接近、情報一條接一條湧入。你要<strong>即時選據點、下命令、決定派出多少隊</strong>——太早全面警戒會令部隊疲勞，太遲就準備不足。分數只代表調度判斷，<strong>不以傷亡或擊落計分</strong>，也不表示襲擊可以輕易被阻止。</p>
+    <div class="meta-row">
+      <span class="chip">階段一 <b>11月27日 戰爭警告</b></span>
+      <span class="chip">階段二 <b>12月7日 06:00–07:55 判讀戒備</b></span>
+      <span class="chip">階段三 <b>07:55 後 空襲調度</b></span>
+      <span class="chip">可隨時 <b>暫停思考</b></span>
+    </div>
+  </header>
+
+  <!-- ===== 簡報 ===== -->
+  <section class="card" id="screen-intro" hidden>
+    <div class="card-pad">
+      <p class="kicker">任務簡報</p>
+      <h2>太平洋上空，烏雲密布</h2>
+      <div class="scene">
+        <p>1930年代末，日本侵略中國，美國對日本實施石油禁運，兩國談判陷入僵局。珍珠港是美國太平洋艦隊的重要基地，但多數人仍相信：戰爭若爆發，首當其衝的會是菲律賓或東南亞，而不是遙遠的夏威夷。</p>
+        <p>玩法：先在<strong>階段一</strong>快速部署，然後進入 12月7日清晨的<strong>即時值班</strong>——地圖在上、命令面板在下，點選據點即可下令；每道命令都需要時間執行，單位會在地圖上移動。兩個關鍵時刻會暫停時鐘，讓你下達 A / B 最後命令。值班到約 09:10 結束，系統會給你一份值班報告，對照真實歷史時間線。</p>
+      </div>
+      <h3 id="terms" style="margin-top:20px">專題主題：珍珠港事件 · 三個必用歷史詞語（詞語解釋）</h3>
+      <p style="color:var(--muted);margin:0">本作品分為 3 個歷史階段：階段一 11月27日「戰爭警告」部署、階段二 12月7日清晨判讀戒備、階段三 空襲調度；每階段有一個 A / B 最後命令。以下三個詞語會在遊戲中出現，結局設有「老師評分對照」列明出現位置。</p>
+      <div class="terms">
+        <div><b>「戰爭警告」</b><p>1941年11月27日，海軍作戰部長史塔克致太平洋艦隊司令金梅爾的電文明言此為「戰爭警告」；同日陸軍第472號電文則致夏威夷陸軍司令肖特，兩份電文不要混為一談。</p></div>
+        <div><b>「奧帕納雷達站」</b><p>位於瓦胡島北岸的移動雷達站，12月7日 07:02 偵測到來襲的大型機群。</p></div>
+        <div><b>「虎！虎！虎！」</b><p>日軍第一波攻擊指揮官淵田美津雄向日軍航空母艦發出的暗號，表示奇襲成功；美軍當時並非靠截獲這句暗號得知空襲。</p></div>
+      </div>
+      <div class="char-create" aria-label="建立值日參謀角色">
+        <div class="avatar" aria-hidden="true">
+          <svg viewBox="0 0 100 100" role="img" aria-label="參謀頭像圖示">
+            <circle cx="50" cy="38" r="17" fill="#e8c39a"/>
+            <path d="M28 34 Q50 12 72 34 L72 40 Q50 30 28 40 Z" fill="#16324a"/>
+            <rect x="26" y="38" width="48" height="6" rx="3" fill="#e0aa4e"/>
+            <path d="M18 92 Q22 62 50 62 Q78 62 82 92 Z" fill="#1d4258"/>
+            <path d="M42 64 L50 78 L58 64 L54 62 L50 68 L46 62 Z" fill="#eef3f6"/>
+            <circle cx="34" cy="74" r="3.2" fill="#e0aa4e"/><circle cx="66" cy="74" r="3.2" fill="#e0aa4e"/>
+          </svg>
+        </div>
+        <div>
+          <label for="char-name">你的參謀名字（不輸入也可以，用預設名）</label>
+          <input type="text" id="char-name" maxlength="12" placeholder="預設：陳參謀" autocomplete="off">
+          <p style="color:var(--muted);margin:12px 0 0;font-weight:800">揀一個背景專長——會真正影響玩法：</p>
+          <div class="spec-grid" id="spec-grid" role="group" aria-label="選擇背景專長">
+            <button type="button" class="spec sel" data-spec="intel"><b>情報判讀</b><span>情報技能 +2：核對 B-17、偵察北方機群、核實潛艇報告都較快完成。</span></button>
+            <button type="button" class="spec" data-spec="comms"><b>通訊協調</b><span>通訊技能 +2：警報電文傳遞較快，全島警報冷卻較短。</span></button>
+            <button type="button" class="spec" data-spec="lead"><b>部隊領導</b><span>領導技能 +2：分散飛機、防空就位、戰機升空等命令執行較快，疲勞增長較慢。</span></button>
+          </div>
+          <p style="color:var(--muted);font-size:.92rem;margin:12px 0 0">完成任務與正確調度會獲得經驗；升級可加技能點，並解鎖「全島警報」（Lv.2）與「跨據點增援」（Lv.3）。與歷史人物 NPC 對話會影響他們的信任度與反應速度——對白為教學情境演繹，並非歷史逐字記錄。</p>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-start" type="button">開始值班 → 階段一部署</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 階段一：部署 ===== -->
+  <section class="card" id="screen-deploy" hidden>
+    <div class="card-pad">
+      <p class="kicker">階段一 · 1941年11月27日</p>
+      <h2>華盛頓發出「戰爭警告」——快速部署</h2>
+      <div class="telegram" aria-label="情報電文">
+        <div class="tg-head"><span>電文 <b>同日兩份（勿混為一談）</b></span><span>時間 <b>11月27日</b></span><span>優先級 <b>最高</b></span></div>
+        <p><b>海軍電文</b>——海軍作戰部長史塔克致太平洋艦隊司令金梅爾：此電文應視為<span class="term">「戰爭警告」</span>（war warning）；與日本的談判已實際終止，敵對行動<span class="term">隨時可能爆發</span>，請作相應部署。</p>
+        <p><b>陸軍第472號電文</b>——致夏威夷陸軍司令肖特：敵對行動<span class="term">隨時可能爆發</span>；所採取的偵察及其他措施，<span class="term">不要驚動平民</span>。</p>
+      </div>
+      <div class="scene">
+        <p>兩份電文都<strong>沒有指明珍珠港</strong>為目標——多數分析認為日軍若動手，目標更可能是菲律賓、馬來亞或荷屬東印度。同時島內破壞活動也被視為真實威脅：飛機集中停放較易看守，但遇上空襲也更易被一舉摧毀。</p>
+        <p>把 <strong>10 點部署資源</strong>分配到五個方面（點數為遊戲簡化）。你的分配會直接變成清晨值班時各據點的初始狀態：偵察影響情報核對速度、防空與分散影響就緒程度、休息影響部隊疲勞。</p>
+      </div>
+      <div id="deploy-alloc"></div>
+      <div class="btn-row">
+        <button class="btn ghost" id="deploy-average" type="button">一鍵平均分配（每項 2 點）</button>
+        <button class="btn ghost" id="deploy-reset" type="button">清除重來</button>
+        <button class="btn" id="deploy-confirm" type="button" disabled>確認部署</button>
+      </div>
+      <div class="feedback" id="deploy-feedback" hidden aria-live="polite"></div>
+      <div id="deploy-decision" hidden>
+        <p class="decision-note">部署完成。現在下達階段一的最後命令——它會影響 12月7日清晨的起始警戒。</p>
+        <p class="ask">你會下達哪一道最後命令？</p>
+        <div class="choices" id="deploy-choices"></div>
+        <div class="feedback" id="deploy-result" hidden aria-live="polite"></div>
+        <div class="btn-row">
+          <button class="btn" id="btn-enter-sim" type="button" hidden>進入清晨值班 → 12月7日 06:00</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 即時模擬 ===== -->
+  <section id="screen-sim" hidden>
+    <div class="sim-bar" aria-label="時鐘與速度控制">
+      <div class="clock-box">
+        <span class="clock" id="clock">06:00</span>
+        <span class="clock-date">1941年12月7日（星期日）</span>
+        <span class="phase" id="phase">階段二 · 清晨判讀與戒備</span>
+      </div>
+      <div class="speed" role="group" aria-label="遊戲速度">
+        <button type="button" id="sp-pause">⏸ 暫停</button>
+        <button type="button" id="sp-1" class="on">1x</button>
+        <button type="button" id="sp-2">2x</button>
+        <button type="button" id="sp-4">4x</button>
+      </div>
+      <div class="meters" id="meters"></div>
+      <div class="char-bar" aria-label="角色狀態">
+        <div class="avatar small" aria-hidden="true">
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="17" fill="#e8c39a"/><path d="M28 34 Q50 12 72 34 L72 40 Q50 30 28 40 Z" fill="#16324a"/><rect x="26" y="38" width="48" height="6" rx="3" fill="#e0aa4e"/><path d="M18 92 Q22 62 50 62 Q78 62 82 92 Z" fill="#1d4258"/><path d="M42 64 L50 78 L58 64 L54 62 L50 68 L46 62 Z" fill="#eef3f6"/></svg>
+        </div>
+        <div class="char-id"><b id="char-title">陳參謀</b><span id="char-rank">少校參謀 · 情報判讀</span></div>
+        <div class="xp-wrap">
+          <div class="xp-head"><span id="xp-level">Lv.1</span><b id="xp-text">經驗 0 / 100</b></div>
+          <div class="xp-bar"><i id="xp-fill"></i></div>
+        </div>
+        <div class="skill-chips" id="skill-chips"></div>
+        <div class="levelup" id="levelup" hidden></div>
+      </div>
+    </div>
+
+    <div class="sim-grid">
+      <div class="map-card">
+        <div class="map-head">
+          <h3 id="pearl-map-title">瓦胡島即時地圖</h3>
+          <span class="map-note">示意圖：按真實相對位置繪製，非比例尺地圖 · 點選據點下令</span>
+          <button type="button" class="base-chip" id="pearl-3d-toggle">✈ 3D 巡邏飛行</button>
+        </div>
+        <canvas id="map" width="760" height="600" role="img"
+          aria-label="瓦胡島示意地圖：北岸奧帕納雷達站、中部惠勒機場、南部珍珠港與希卡姆機場、西南埃瓦、東岸卡內奧赫、東南貝洛斯，巡邏機與不明機群在移動"></canvas>
+        <div class="stage3d" id="pearl-3d" hidden>
+          <canvas class="gl" id="p3-gl" aria-label="3D 巡邏飛行：駕駛巡邏機飛越瓦胡島"></canvas>
+          <div class="labels3d" id="p3-labels"></div>
+          <div class="hud3d" id="p3-hud"></div>
+          <div class="controls3d">
+            <div class="joy" id="p3-joy" aria-label="虛擬搖桿：轉向與爬升下降"><div class="knob"></div><span class="joy-tag">搖桿 轉向／升降</span></div>
+            <div class="btns3d">
+              <div class="throttle"><label for="p3-throttle">油門</label><input type="range" aria-label="油門" id="p3-throttle" min="25" max="100" value="58"></div>
+              <div class="row">
+                <button type="button" class="btn3d" id="p3-pause">⏸ 暫停</button>
+                <button type="button" class="btn3d big" id="p3-exit">返回 2D 調度地圖</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="help3d" id="pearl-3d-help" hidden><b>3D 巡邏教學</b>：左搖桿左右轉向、上下爬升／下降；油門滑桿控制速度；電腦可用 <b>WASD／方向鍵</b>（W 爬升、S 下降、A/D 轉向），拖動畫面可環顧。飛近標示據點即可確認巡邏。進入 3D 時調度時鐘會暫停，返回後繼續，不影響分數。</p>
+        <div class="fallback3d" id="pearl-3d-fallback" hidden>此裝置未能啟動 WebGL 3D，已自動退回 2D 調度地圖，遊戲照常進行。</div>
+        <div class="base-chips" id="base-chips" aria-label="選擇據點"></div>
+      </div>
+
+      <div class="side">
+        <div class="panel decision-card" id="decision-card" hidden aria-live="polite">
+          <p class="kicker" id="decision-kicker">最後命令</p>
+          <h3 id="decision-title" style="margin-top:6px"></h3>
+          <p id="decision-text" style="color:var(--muted);margin:0 0 6px"></p>
+          <p class="paused">⏸ 時鐘已暫停，慢慢想——選好後自動繼續推進。</p>
+          <div class="choices" id="decision-choices" style="grid-template-columns:1fr;margin-top:12px"></div>
+        </div>
+
+        <div class="panel dialogue-card" id="dialogue-card" hidden aria-live="polite">
+          <div class="npc-head">
+            <div class="avatar small" aria-hidden="true">
+              <svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="17" fill="#d9b48c"/><path d="M28 34 Q50 12 72 34 L72 40 Q50 30 28 40 Z" fill="#2a2f36"/><rect x="26" y="38" width="48" height="6" rx="3" fill="#8a94a0"/><path d="M18 92 Q22 62 50 62 Q78 62 82 92 Z" fill="#33414f"/><path d="M42 64 L50 78 L58 64 L54 62 L50 68 L46 62 Z" fill="#eef3f6"/></svg>
+            </div>
+            <div><b id="npc-name">NPC</b><span id="npc-role"></span><br><span class="trust" id="npc-trust"></span></div>
+          </div>
+          <div class="npc-line" id="npc-line"></div>
+          <p class="npc-note">對白為教學情境演繹，並非歷史逐字記錄。⏸ 時鐘已暫停；你的回應會影響信任度與情報／命令速度。</p>
+          <div class="dlg-opts" id="dlg-opts"></div>
+        </div>
+
+        <div class="panel fact-card" id="fact-card" hidden aria-live="polite">
+          <p class="f-label">史實小知識</p>
+          <h3 id="fact-title"></h3>
+          <p id="fact-body"></p>
+          <p>對白與電文為教學情境演繹，並非歷史逐字記錄；以上為真實歷史背景。</p>
+          <div class="btn-row" style="margin-top:10px">
+            <button class="btn ghost" id="fact-close" type="button">知道了，繼續值班</button>
+          </div>
+        </div>
+
+        <div class="panel" id="quest-panel" aria-label="任務日誌">
+          <h3>任務日誌 <span class="sub">完成有經驗獎勵</span></h3>
+          <ul class="quest-list" id="quest-list"></ul>
+        </div>
+
+        <div class="panel" id="command-panel" aria-label="選定據點與命令面板">
+          <h3><span id="sel-name">珍珠港／福特島</span><span class="sub base-status" id="sel-status">一般值班</span></h3>
+          <div id="sel-stats"></div>
+          <p class="task-line" id="sel-task"></p>
+
+          <div class="qty-row">
+            <div class="qty">戰機隊數
+              <button type="button" class="step-btn" id="qty-fighter-minus" aria-label="減少戰機隊數">−</button>
+              <span class="alloc-val" id="qty-fighter">2</span>
+              <button type="button" class="step-btn" id="qty-fighter-plus" aria-label="增加戰機隊數">+</button>
+            </div>
+            <div class="qty">救援隊數
+              <button type="button" class="step-btn" id="qty-rescue-minus" aria-label="減少救援隊數">−</button>
+              <span class="alloc-val" id="qty-rescue">2</span>
+              <button type="button" class="step-btn" id="qty-rescue-plus" aria-label="增加救援隊數">+</button>
+            </div>
+          </div>
+          <p style="color:var(--muted);font-size:.88rem;margin:2px 0 0">隊數為遊戲簡化單位，數量由你決定；派得越多，其他據點就越少。</p>
+
+          <div class="cmd-grid" id="cmd-grid"></div>
+        </div>
+
+        <div class="panel" id="feed-panel" aria-label="情報 feed">
+          <h3>情報 Feed <span class="sub" id="feed-sub">最新在最上</span> <span class="new-badge" id="feed-badge" hidden>新情報</span></h3>
+          <ol class="feed" id="feed"></ol>
+        </div>
+
+        <div class="panel" id="journal-panel" aria-label="值班日誌">
+          <h3>值班日誌 <span class="sub">自動記錄你的決定</span></h3>
+          <ol class="journal" id="journal"></ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 結局報告 ===== -->
+  <section class="card" id="screen-ending" hidden>
+    <div class="card-pad">
+      <p class="kicker">值班報告 · 回到真實歷史</p>
+      <h2 style="text-align:center">無論你怎樣調度，歷史如此發生</h2>
+      <div class="score-hero">
+        <div class="score-num"><span id="final-score">0</span><small> / 100</small></div>
+        <div class="score-band" id="final-band"></div>
+        <p class="score-note" id="final-note"></p>
+        <p class="score-note">分數來自部署、情報核對、警報時機、據點就緒與救援抵達，<b>不以傷亡或擊落計分</b>，也不表示襲擊本可輕易阻止。事後回望總是清晰，身處當時的人面對的卻是零碎、矛盾甚至誤導的訊息。</p>
+      </div>
+      <div class="breakdown" id="breakdown"></div>
+
+      <h3 style="margin-top:26px">你的時間線 vs 真實歷史時間線</h3>
+      <table class="compare-table">
+        <thead><tr><th scope="col">時間</th><th scope="col">真實歷史</th><th scope="col">你的值班</th></tr></thead>
+        <tbody id="compare-body"></tbody>
+      </table>
+
+      <h3 style="margin-top:26px">參謀成長與關鍵對話</h3>
+      <div class="scene" id="char-report"></div>
+      <ol class="journal" id="journal-report" style="max-height:none"></ol>
+
+      <h3 style="margin-top:26px">1941年12月7–8日：真實經過</h3>
+      <div class="scene">
+        <p><b>約07:55</b> 日軍第一波約183架飛機突襲珍珠港及瓦胡島機場，指揮官淵田美津雄向日軍航空母艦發出暗號<span class="term">「虎！虎！虎！」</span>，表示奇襲成功。<b>約08:50</b> 第二波約170架飛機再次攻擊。兩波空襲共造成 <b>2,403名美國人死亡、1,178人受傷</b>，死傷者包括軍人與平民；多艘軍艦被擊沉或受損，大量飛機在地面被摧毀。</p>
+        <p>美國太平洋艦隊的航空母艦當時不在港內，倖免於難；港內的油庫與維修設施亦未被徹底摧毀。12月8日，總統羅斯福向國會發表講話，稱12月7日為「遺臭萬年的日子」（a date which will live in infamy），美國隨即向日本宣戰，正式加入第二次世界大戰。</p>
+      </div>
+
+      <h3 style="margin-top:26px">老師評分對照</h3>
+      <p style="color:var(--muted)">對照專題研習小冊子評分表，方便老師查閱本作品的歷史準確度、完成度與創意：</p>
+      <table class="compare-table">
+        <thead><tr><th scope="col">評分項目</th><th scope="col">本作品對應內容</th></tr></thead>
+        <tbody>
+          <tr><td>專題主題</td><td>珍珠港事件（1941年12月7日，第二次世界大戰太平洋戰爭爆發）。玩家扮演瓦胡島值日參謀，以即時調度重演當日清晨的判讀與應變。</td></tr>
+          <tr><td>詞語一「戰爭警告」</td><td>開局詞語解釋、階段一電文與部署、結局時間線對照。區分史塔克致金梅爾的「戰爭警告」與陸軍第472號致肖特電文，兩者內容不同。</td></tr>
+          <tr><td>詞語二「奧帕納雷達站」</td><td>開局詞語解釋、地圖北岸據點、07:02 雷達報告、泰勒與操作員洛克德／埃利奧特的 NPC 對話、史實小知識卡。</td></tr>
+          <tr><td>詞語三「虎！虎！虎！」</td><td>開局詞語解釋、空襲後「歷史註記」情報、結局真實經過。標明是淵田美津雄發給日軍航空母艦的暗號，美軍並非靠截獲這句暗號得知空襲。</td></tr>
+          <tr><td>三個階段</td><td>階段一（11月27日戰爭警告部署）、階段二（12月7日 06:00–07:55 判讀戒備）、階段三（07:55 後空襲調度）；每階段保留一個 A / B 最後命令。</td></tr>
+          <tr><td>歷史準確度</td><td>事件按真實時間觸發：沃德號袖珍潛艇報告、B-17 預計抵達造成混淆、07:02 雷達偵測、約07:55 第一波、約08:50 第二波；據點按瓦胡島真實相對位置繪製（示意圖）。對白為教學情境演繹並已標明，隊數／百分比為遊戲簡化參數並已註明。</td></tr>
+          <tr><td>結局史實</td><td>2,403人死亡、1,178人受傷；航空母艦不在港倖免於難；12月8日羅斯福發表講話，美國向日本宣戰。不以傷亡或擊落計分，不美化侵略，無血腥畫面，無改寫歷史的勝利結局。</td></tr>
+          <tr><td>完成度與創意</td><td>即時地圖與單位移動、加速時鐘、情報 feed、數量由玩家決定的調度命令、參謀角色與專長、NPC 信任、主線／支線任務、值班日誌、玩家時間線與真實歷史時間線對照、紀念反思。</td></tr>
+        </tbody>
+      </table>
+
+      <div class="memorial">
+        <p class="big">紀念在珍珠港事件中喪生與受傷的人</p>
+        <p>戰爭的代價由具體的人承擔。學習這段歷史，不是為了責怪當時未能預見一切的人，而是理解：情報如何被誤讀、和平如何脆弱，以及決策者在不確定中肩負的責任。願我們珍惜和平，不讓悲劇重演。</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-replay" type="button">重新值班（再玩一次）</button>
+        <button class="btn ghost" id="btn-ending-hiro" type="button">延伸章節：廣島，1945年8月6日 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 延伸章節：廣島 ===== -->
+  <section id="screen-hiro" hidden aria-label="延伸章節：廣島，1945年8月6日">
+    <header class="board hiro-board">
+      <span class="stamp">延伸反思章節 · 不取代珍珠港主專題</span>
+      <h1>廣島，1945年8月6日
+        <span class="en">HIROSHIMA · 6 AUG 1945 · AN EXTENSION FOR REFLECTION</span>
+      </h1>
+      <p class="lede">珍珠港之後將近四年，戰爭來到日本本土上空。這一章不計分、不呈現爆炸奇觀：你先選擇站在哪一邊——<strong>下令執行任務的機長</strong>，還是<strong>在城市裡過清晨的市民</strong>——然後親身走完這一天，思考命令、選擇與代價。</p>
+      <div class="meta-row">
+        <span class="chip">主專題仍是 <b>珍珠港事件</b></span>
+        <span class="chip">3 個必用詞語與老師評分對照 <b>不變</b></span>
+        <span class="chip">對白為 <b>教學情境演繹</b></span>
+      </div>
+    </header>
+
+    <div class="card" id="hiro-persp">
+      <div class="card-pad">
+        <p class="kicker">選擇視角</p>
+        <h2>1945年8月6日清晨，你是誰？</h2>
+        <div class="persp-grid">
+          <button type="button" class="persp-card" id="persp-us">
+            <span class="ch-tag">美國視角 · 命令的執行者</span>
+            <b>B-29「艾諾拉・蓋號」機長<br>保羅・蒂貝茨上校</b>
+            <span>由提尼安島起飛，經硫磺島會合，飛向廣島。簡報、天氣判讀、油量與高度——最後，命令來到你手上：你會不會投下原子彈？</span>
+          </button>
+          <button type="button" class="persp-card" id="persp-jp">
+            <span class="ch-tag">日本視角 · 城市裡的人</span>
+            <b>廣島市民</b>
+            <span>電車司機、市政府職員或醫護人員三選一。清晨上班、送家人、聽防空警報解除；08:15 之後，尋找家人、取水、互助求生。</span>
+          </button>
+        </div>
+        <div id="hiro-bg" hidden>
+          <h3 style="margin-top:24px">選擇你的市民背景</h3>
+          <p style="color:var(--muted);margin:0">角色為教學情境合成人物，並非某位真實被爆者的逐字經歷；地點按廣島真實相對位置繪製（示意圖）。</p>
+          <div class="bg-grid">
+            <button type="button" class="persp-card" data-bg="tram"><span class="ch-tag">廣島電鐵</span><b>電車司機</b><span>清晨到紙屋町附近交班，載市民上班上學。</span></button>
+            <button type="button" class="persp-card" data-bg="city"><span class="ch-tag">市政府</span><b>市政府職員</b><span>到市中心辦公，處理疏散與配給文書。</span></button>
+            <button type="button" class="persp-card" data-bg="medic"><span class="ch-tag">救護</span><b>醫護人員</b><span>到學校改成的救護站值班，準備一天的工作。</span></button>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn ghost" id="hiro-back-title" type="button">← 返回主畫面</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="hiro-main" hidden>
+      <div class="sim-bar" aria-label="廣島章節時鐘與狀態">
+        <div class="clock-box">
+          <span class="clock" id="hiro-clock">--:--</span>
+          <span class="clock-date">1945年8月6日（星期一）· 日本時間</span>
+          <span class="phase" id="hiro-phase"></span>
+        </div>
+        <div class="speed" id="hiro-speed" role="group" aria-label="飛行速度" hidden>
+          <button type="button" id="h-sp-pause">⏸ 暫停</button>
+          <button type="button" id="h-sp-1" class="on">1x</button>
+          <button type="button" id="h-sp-2">2x</button>
+          <button type="button" id="h-sp-4">4x</button>
+        </div>
+        <div class="meters" id="hiro-meters"></div>
+      </div>
+
+      <div class="sim-grid">
+        <div class="map-card">
+          <div class="map-head">
+            <h3 id="hiro-map-title">航線地圖</h3>
+            <span class="map-note" id="hiro-map-note">示意圖：按真實相對位置繪製，非比例尺地圖</span>
+            <button type="button" class="base-chip" id="hiro-3d-toggle" hidden>3D 操控</button>
+          </div>
+          <canvas id="hiro-map" width="760" height="600" role="img" aria-label="廣島章節地圖"></canvas>
+          <div class="stage3d" id="hiro-3d" hidden>
+            <canvas class="gl" id="h3-gl" aria-label="3D 操控畫面"></canvas>
+            <div class="labels3d" id="h3-labels"></div>
+            <div class="hud3d" id="h3-hud"></div>
+            <div class="controls3d">
+              <div class="joy" id="h3-joy" aria-label="虛擬搖桿"><div class="knob"></div><span class="joy-tag" id="h3-joy-tag">搖桿</span></div>
+              <div class="btns3d">
+                <div class="throttle" id="h3-throttle-wrap" hidden><label for="h3-throttle">油門</label><input type="range" aria-label="油門" id="h3-throttle" min="30" max="100" value="62"></div>
+                <div class="row">
+                  <button type="button" class="btn3d big" id="h3-interact" hidden>互動</button>
+                  <button type="button" class="btn3d" id="h3-pause">⏸ 暫停</button>
+                  <button type="button" class="btn3d" id="h3-exit">返回 2D 地圖</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="help3d" id="hiro-3d-help" hidden></p>
+          <div class="fallback3d" id="hiro-3d-fallback" hidden>此裝置未能啟動 WebGL 3D，已自動退回 2D 地圖版本，任務照常進行。</div>
+          <div class="loc-grid" id="hiro-locs" aria-label="地點"></div>
+        </div>
+
+        <div class="side">
+          <div class="panel dialogue-card" id="hiro-dialogue" hidden aria-live="polite" style="order:0">
+            <div class="npc-head">
+              <div class="avatar small" aria-hidden="true">
+                <svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="17" fill="#d9b48c"/><path d="M28 34 Q50 12 72 34 L72 40 Q50 30 28 40 Z" fill="#2a2f36"/><rect x="26" y="38" width="48" height="6" rx="3" fill="#8a94a0"/><path d="M18 92 Q22 62 50 62 Q78 62 82 92 Z" fill="#33414f"/><path d="M42 64 L50 78 L58 64 L54 62 L50 68 L46 62 Z" fill="#eef3f6"/></svg>
+              </div>
+              <div><b id="h-npc-name">NPC</b><span id="h-npc-role"></span></div>
+            </div>
+            <div class="npc-line" id="h-npc-line"></div>
+            <p class="npc-note">對白為教學情境演繹，並非歷史逐字記錄。</p>
+            <div class="dlg-opts" id="h-dlg-opts"></div>
+          </div>
+
+          <div class="panel hiro-action" id="hiro-action" hidden aria-live="polite" style="order:1"></div>
+
+          <div class="panel fact-card" id="hiro-fact" hidden aria-live="polite" style="order:2">
+            <p class="f-label">史實小知識</p>
+            <h3 id="h-fact-title"></h3>
+            <p id="h-fact-body"></p>
+            <p>對白為教學情境演繹，並非逐字記錄；以上為真實歷史背景。</p>
+            <div class="btn-row" style="margin-top:10px">
+              <button class="btn ghost" id="h-fact-close" type="button">知道了</button>
+            </div>
+          </div>
+
+          <div class="panel" style="order:3" aria-label="任務日誌">
+            <h3>任務日誌 <span class="sub" id="h-quest-sub"></span></h3>
+            <ul class="quest-list" id="h-quest-list"></ul>
+          </div>
+
+          <div class="panel" style="order:4" aria-label="章節日誌">
+            <h3>日誌 <span class="sub">自動記錄你的經歷與決定</span></h3>
+            <ol class="journal" id="h-journal"></ol>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="hiro-ending" hidden>
+      <div class="card-pad" id="hiro-ending-body"></div>
+    </div>
+  </section>
+
+  <div class="white-fade" id="white-fade" hidden aria-hidden="true"><span class="wf-time">08:15</span></div>
+
+  <footer id="page-footer" hidden>
+    <p>說明：本作對白與電文為教學情境整理，並非原始文件逐字記錄；地圖為按真實相對位置繪製的示意圖，部署點數、隊數、執行時間與就緒百分比均為遊戲簡化參數，不是官方數據；個別時間在不同史料中略有差異。本作不美化戰爭與侵略，不呈現血腥畫面；攻擊以航跡、警報與據點狀態變化呈現，傷亡數字用以銘記代價，而非遊戲獎勵。完全自包含、離線可玩。</p>
+  </footer>
+</main>
+<script src="js/pearl-harbor.js"></script>
+<script src="js/engine-3d.js"></script>
+<script src="js/scenes-3d.js"></script>
+<script src="js/hiroshima.js"></script>
+</body>
+</html>
