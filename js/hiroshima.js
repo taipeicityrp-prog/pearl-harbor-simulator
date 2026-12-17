@@ -41,7 +41,7 @@ function setPhase(t){H.phase=t;$("hiro-phase").textContent=t;}
 function refreshObjective(){
   var el=$("hiro-objective-text");if(!el||!H)return;
   var text=(!$("hiro-dialogue").hidden)
-    ?"目標：回應眼前對話——揀一個選項，故事會跟住推進。"
+    ?"目標：聽完撳「收到」，然後親手去做——唔使揀回覆。"
     :(H.objectiveText||"目標：跟住畫面提示推進。");
   if(el.textContent!==text)el.textContent=text;
 }
@@ -78,32 +78,24 @@ function showFact(title,body){
 }
 $("h-fact-close").addEventListener("click",function(){$("hiro-fact").hidden=true;});
 
-/* 對話：options [{t,sub,reply,journal}]，選後顯示回應與「繼續」 */
+/* 對話：NPC 講一句，玩家撳「收到」就去做（唔揀回覆）；投彈決策先保留選擇 */
 function showDialogue(cfg){
   var card=$("hiro-dialogue");card.hidden=false;
   $("h-npc-name").textContent=cfg.name;
   $("h-npc-role").textContent=cfg.role||"";
   $("h-npc-line").textContent=cfg.line;
   var box=$("h-dlg-opts");box.innerHTML="";
-  cfg.options.forEach(function(opt){
-    var btn=document.createElement("button");
-    btn.type="button";btn.className="dlg-opt";
-    btn.innerHTML=esc(opt.t)+(opt.sub?"<span>"+esc(opt.sub)+"</span>":"");
-    btn.addEventListener("click",function(){
-      if(opt.journal)addJournal(opt.journal);
-      $("h-npc-line").textContent=opt.reply||"";
-      box.innerHTML="";
-      var next=document.createElement("button");
-      next.type="button";next.className="btn";next.textContent=cfg.nextLabel||"繼續";
-      next.addEventListener("click",function(){
-        card.hidden=true;refreshObjective();
-        if(cfg.onDone)cfg.onDone(opt);
-        refreshObjective();
-      });
-      box.appendChild(next);next.focus();
-    });
-    box.appendChild(btn);
+  var btn=document.createElement("button");
+  btn.type="button";btn.className="dlg-opt";btn.id="h-dlg-ack";
+  btn.innerHTML="收到，去做 →";
+  btn.addEventListener("click",function(){
+    var opt=(cfg.options&&cfg.options[0])||{};
+    if(opt.journal)addJournal(opt.journal);
+    card.hidden=true;refreshObjective();
+    if(cfg.onDone)cfg.onDone(opt);
+    refreshObjective();
   });
+  box.appendChild(btn);
   refreshObjective();
   card.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
@@ -325,7 +317,7 @@ function startUS(){
   updateUSMeters();
   addJournal("提尼安島，凌晨。你是保羅・蒂貝茨上校，B-29「艾諾拉・蓋號」機長。");
   showFact("史實：1945年8月6日","美軍在提尼安島集結第509混合大隊。目標名單依次為廣島、小倉、長崎，均為當時尚未遭大規模轟炸的城市；命令要求目視投彈。");
-  setObjective("目標：出發前簡報——與四位機組逐一確認，揀回覆推進。");
+  setObjective("目標：出發前簡報——聽完每位機組撳「收到」，跟住親手撥開關檢查。");
   briefingIdx=0;nextBriefing();
 }
 function nextBriefing(){
@@ -335,7 +327,7 @@ function nextBriefing(){
     return;
   }
   var cfg=BRIEFING[briefingIdx];
-  setObjective("目標：出發前簡報（"+(briefingIdx+1)+"/"+BRIEFING.length+"）——與"+cfg.name+"確認，揀一個回覆。");
+  setObjective("目標：出發前簡報（"+(briefingIdx+1)+"/"+BRIEFING.length+"）——聽"+cfg.name+"講完撳「收到」。");
   showDialogue({name:cfg.name,role:cfg.role,line:cfg.line,options:cfg.options,
     nextLabel:briefingIdx===BRIEFING.length-1?"完成簡報":"下一位機組",
     onDone:function(){
@@ -345,23 +337,45 @@ function nextBriefing(){
 }
 function preflight(){
   setPhase("美國視角 · 起飛前檢查");
-  setObjective("目標：完成三項起飛前檢查（航線、油量、天氣），然後按「起飛」。");
+  setObjective("目標：親手撥開關檢查——跟住亮起嗰盞燈，逐個撳開六個開關，撳錯會提示。");
+  var steps=[
+    ["route","1. 核對航線","提尼安 → 硫磺島會合 → 廣島"],
+    ["rendezvous","2. 確認會合點","「偉大藝術家號」「必要之惡號」硫磺島上空"],
+    ["fuel","3. 檢查油量","長途飛行油量充足"],
+    ["alternate","4. 確認備降機場","硫磺島為回程備降點"],
+    ["wx","5. 天氣偵察安排","偵察機先行報告廣島／小倉／長崎"],
+    ["comms","6. 通訊檢查","機內通話與編隊頻道正常"]
+  ];
+  var idx=0;
   var el=showAction(
-    "<h3>起飛前檢查</h3><p>凌晨的跑道燈一排排亮著。完成三項檢查後起飛——提尼安當地時間約 02:45（日本時間 01:45）。</p>"+
-    '<div class="check-list">'+
-    '<button type="button" class="check-btn" data-check="route"><b>核對航線與會合點</b><span>提尼安 → 硫磺島會合 → 廣島；備用目標小倉、長崎</span></button>'+
-    '<button type="button" class="check-btn" data-check="fuel"><b>檢查油量與備降機場</b><span>長途飛行，硫磺島為回程備降點</span></button>'+
-    '<button type="button" class="check-btn" data-check="wx"><b>確認天氣偵察安排</b><span>偵察機先行報告三個目標城市的天氣</span></button>'+
-    "</div>"+
+    "<h3>起飛前檢查：親手撥開關</h3><p>凌晨跑道燈一排排亮著。跟次序逐個撳開下面六個開關（亮燈嗰個先撳），全部亮起先可以起飛。</p>"+
+    '<div class="switch-grid" id="switch-grid">'+
+    steps.map(function(st,i){
+      return '<button type="button" class="switch-btn'+(i===0?" next":"")+'" data-switch="'+st[0]+'"><span class="lamp"></span><span><b>'+st[1]+'</b><br><small>'+st[2]+'</small></span></button>';
+    }).join("")+"</div>"+
+    '<p class="hands-status" id="switch-status">撳第 1 個開關：核對航線</p>'+
     '<div class="btn-row"><button type="button" class="btn" id="us-takeoff" disabled>起飛 → 開始即時飛行</button></div>');
-  el.querySelectorAll("[data-check]").forEach(function(btn){
+  el.querySelectorAll("[data-switch]").forEach(function(btn,i){
     btn.addEventListener("click",function(){
-      var k=btn.getAttribute("data-check");
-      if(H.checks[k])return;
-      H.checks[k]=true;btn.classList.add("done");
-      btn.querySelector("b").textContent="✓ "+btn.querySelector("b").textContent;
-      addJournal("起飛前檢查完成："+btn.querySelector("b").textContent.replace("✓ ",""));
-      if(H.checks.route&&H.checks.fuel&&H.checks.wx)$("us-takeoff").disabled=false;
+      if(i<idx)return;
+      if(i!==idx){
+        btn.classList.add("wrong");
+        setTimeout(function(){btn.classList.remove("wrong");},400);
+        $("switch-status").textContent="次序唔啱——先撳亮燈嗰個：「"+steps[idx][1]+"」。";
+        return;
+      }
+      H.checks[steps[i][0]]=true;
+      btn.classList.remove("next");btn.classList.add("on");
+      idx++;
+      addJournal("起飛前檢查："+steps[i][1]+" 完成。");
+      if(idx<steps.length){
+        el.querySelectorAll("[data-switch]")[idx].classList.add("next");
+        $("switch-status").textContent="✓ 好，跟住撳：「"+steps[idx][1]+"」（"+idx+"／6）";
+      }else{
+        $("switch-status").textContent="✓ 六個開關全部亮起，檢查完成——可以起飛。";
+        $("us-takeoff").disabled=false;
+        setObjective("目標：檢查完成——撳「起飛」開始即時飛行。");
+      }
     });
   });
   $("us-takeoff").addEventListener("click",takeoff);
@@ -464,36 +478,69 @@ var US_EVENTS=[
 ];
 function weatherEvent(){
   H.modal=true;
-  setObjective("目標：判讀天氣偵察報告——按命令要求，揀前往邊個目標城市。");
+  setObjective("目標：拖天氣報告卡去目標城市格——按命令優先次序同目視要求判讀。");
   var el=showAction(
-    "<h3>天氣偵察報告判讀</h3>"+
-    "<p>偵察機「直線衝刺號」等先行飛抵三個目標城市上空，報告如下。命令要求<b>目視投彈</b>，目標優先次序：廣島 → 小倉 → 長崎。</p>"+
-    '<div class="telegram"><div class="tg-head"><span>天氣報告</span><span>06:30 前後</span></div>'+
-    "<p><b>廣島</b>：晴朗，雲量少，地面清晰可見。</p>"+
-    "<p><b>小倉</b>：雲層較多，目視條件不穩定。</p>"+
-    "<p><b>長崎</b>：有雲，目視條件受限。</p></div>"+
-    '<div class="decision-opts">'+
-    '<button type="button" class="decision-opt" data-wx="hiro"><b>按命令前往主要目標：廣島</b><span>天氣晴朗，符合目視投彈要求。</span></button>'+
-    '<button type="button" class="decision-opt" data-wx="kokura"><b>改往備用目標：小倉</b><span>避開廣島，但小倉雲層較多。</span></button>'+
-    '<button type="button" class="decision-opt" data-wx="wait"><b>在海上盤旋等待天氣變化</b><span>拖延任務，油量與被發現的風險上升。</span></button>'+
-    "</div>");
-  el.querySelectorAll("[data-wx]").forEach(function(btn){
-    btn.addEventListener("click",function(){
-      var v=btn.getAttribute("data-wx");
-      if(v==="hiro"){
-        addJournal("判讀天氣報告：廣島晴朗，按命令前往主要目標。");
-      }else if(v==="kokura"){
-        addJournal("你考慮改往小倉；但命令訂明優先次序與目視要求，小倉雲層更不利——最終仍按命令前往廣島。");
-        showFact("判讀結果","備用目標只在主要目標天氣不許可時才使用。廣島當日晴朗，按命令應前往廣島；擅自更改目標並非機長的權限。");
-      }else{
-        addJournal("你考慮盤旋等待；但油量、編隊與命令時限都不容許無故拖延——最終仍按命令前往廣島。");
-        showFact("判讀結果","拖延會消耗燃油並增加被日軍防空發現的風險。命令與天氣條件都指向按計劃前往廣島。");
-      }
+    "<h3>天氣偵察報告判讀：拖卡去目標格</h3>"+
+    "<p>偵察機先行飛抵三個目標城市。命令要求<b>目視投彈</b>，優先次序：廣島 → 小倉 → 長崎。拖啱嘅報告卡去下面目標格（或點卡再點格）。</p>"+
+    '<div class="hands-targets" id="wx-cards">'+
+    '<div class="hands-card" data-wx="hiro" role="button" tabindex="0">🃏 廣島報告：晴朗，雲量少，地面清晰可見</div>'+
+    '<div class="hands-card" data-wx="kokura" role="button" tabindex="0">🃏 小倉報告：雲層較多，目視不穩定</div>'+
+    '<div class="hands-card" data-wx="nagasaki" role="button" tabindex="0">🃏 長崎報告：有雲，目視受限</div>'+
+    "</div>"+
+    '<div class="hands-slot" id="wx-slot">拖目標城市報告卡嚟呢度</div>'+
+    '<p class="hands-status" id="wx-status"></p>');
+  var slot=$("wx-slot"), armed=null;
+  function judge(v){
+    if(v==="hiro"){
+      slot.classList.add("filled");
+      slot.textContent="✓ 廣島晴朗，符合目視要求——按命令前往主要目標：廣島。";
+      addJournal("親手判讀天氣報告：拖廣島報告卡確認，前往主要目標。");
       questState("weather","done");
-      H.modal=false;flightPanel();
-      showFact("史實：廣島的清晨","天氣偵察機報告廣島晴朗。廣島市當日曾發出防空警報，但因只見少數飛機，警報於 07:31 解除，許多市民回到日常活動。");
+      setTimeout(function(){
+        H.modal=false;flightPanel();
+        showFact("史實：廣島的清晨","天氣偵察機報告廣島晴朗。廣島市當日曾發出防空警報，但因只見少數飛機，警報於 07:31 解除，許多市民回到日常活動。");
+      },900);
+    }else{
+      $("wx-status").textContent="唔啱："+(v==="kokura"?"小倉雲層較多，目視不穩定，而且係備用目標。":"長崎有雲，而且係第三優先。")+"命令要求先睇主要目標天氣——拖廣島張卡試吓。";
+      slot.classList.remove("filled");
+    }
+  }
+  el.querySelectorAll("[data-wx]").forEach(function(card){
+    var drag=null;
+    card.addEventListener("pointerdown",function(ev){
+      drag={x:ev.clientX,y:ev.clientY,moved:false,ghost:null};
+      card.setPointerCapture(ev.pointerId);
+    });
+    card.addEventListener("pointermove",function(ev){
+      if(!drag)return;
+      if(Math.abs(ev.clientX-drag.x)+Math.abs(ev.clientY-drag.y)>14)drag.moved=true;
+      if(drag.moved){
+        if(!drag.ghost){
+          drag.ghost=document.createElement("div");drag.ghost.className="drag-ghost";
+          drag.ghost.textContent="🃏 天氣報告卡";document.body.appendChild(drag.ghost);
+        }
+        drag.ghost.style.left=ev.clientX+"px";drag.ghost.style.top=ev.clientY+"px";
+      }
+    });
+    card.addEventListener("pointerup",function(ev){
+      if(!drag)return;
+      var wasDrag=drag.moved;
+      if(drag.ghost)drag.ghost.remove();
+      drag=null;
+      if(wasDrag){
+        var r=slot.getBoundingClientRect();
+        if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom)
+          judge(card.getAttribute("data-wx"));
+        else $("wx-status").textContent="拖到下面目標格先放手。";
+      }else{
+        el.querySelectorAll("[data-wx]").forEach(function(c){c.classList.remove("armed");});
+        armed=card.getAttribute("data-wx");
+        card.classList.add("armed");
+        $("wx-status").textContent="已揀報告卡，而家點下面目標格。";
+      }
     });
   });
+  slot.addEventListener("click",function(){ if(armed)judge(armed); });
 }
 function climbEvent(){
   H.modal=true;
@@ -667,7 +714,7 @@ function jpFamilyDialogue(){
 }
 function jpNeighbourDialogue(){
   H.time=429;setClock(); /* 07:09 */
-  setObjective("目標：防空警報響起——揀點樣應對，警報解除後去工作。");
+  setObjective("目標：防空警報響起——跟鄰居入防空壕，警報解除後去工作。");
   showDialogue({name:"鄰居",role:"街口（教學情境合成人物）",
     line:"防空警報響起，鄰居抬頭望天：「又來了……只看到一兩架飛機，可能是偵察機吧？」人們陸續走進防空壕。",
     options:[
@@ -775,15 +822,97 @@ var HELP_DIALOGUES={
 };
 function jpHelpTask(id){
   var cfg=HELP_DIALOGUES[id];
-  showDialogue({name:cfg.name,role:cfg.role,line:cfg.line,options:cfg.options,
-    nextLabel:"繼續互助",
-    onDone:function(){
-      H.helpDone[id]=true;questState(id,"done");
-      H.time+=35;H.stamina=clamp(H.stamina+(id==="water"?10:-8),25,100);
-      setClock();updateJPMeters();drawMap();
-      showFact(cfg.fact[0],cfg.fact[1]);
-      jpActionPanel();
-    }});
+  var titles={family:"尋找家人：扶起家人",water:"取水：拖水桶去河邊",
+    aidq:"救護站幫忙：逐個包紮",evac:"疏散互助：帶鄰居去集合點"};
+  setObjective("目標：親手做——"+titles[id]+"。");
+  var html="<h3>"+titles[id]+"</h3><p>"+esc(cfg.line)+"</p>";
+  if(id==="family"){
+    html+='<button type="button" class="hold-btn" id="jp-hold"><i class="hold-fill"></i><span>🤲 長按扶起家人（按住唔放）</span></button>';
+  }else if(id==="water"){
+    html+='<div class="hands-card" id="jp-drag" role="button" tabindex="0">🪣 水桶（拖去河邊）</div>'+
+      '<div class="hands-slot" id="jp-slot">🌊 太田川河邊：拖水桶嚟呢度裝水</div>';
+  }else if(id==="aidq"){
+    html+='<p class="hands-status" id="jp-aid-status">逐個撳傷者幫佢包紮（0／3）</p><div class="ship-grid">'+
+      [1,2,3].map(function(n){
+        return '<button type="button" class="ship-card" data-aid="'+n+'"><span class="fire">🩹</span><b>傷者 '+n+'</b><span class="ship-state">撳嚟包紮</span></button>';
+      }).join("")+"</div>";
+  }else{
+    html+='<div class="hands-card" id="jp-drag" role="button" tabindex="0">🧑‍🤝‍🧑 鄰居（拖去集合點）</div>'+
+      '<div class="hands-slot" id="jp-slot">🏯 廣島城空地集合點：拖鄰居嚟呢度</div>';
+  }
+  html+='<p class="hands-status" id="jp-hands-status"></p>';
+  var el=showAction(html);
+  function done(){
+    H.helpDone[id]=true;questState(id,"done");
+    H.time+=35;H.stamina=clamp(H.stamina+(id==="water"?10:-8),25,100);
+    setClock();updateJPMeters();drawMap();
+    addJournal(cfg.options[0].journal);
+    showFact(cfg.fact[0],cfg.fact[1]);
+    jpActionPanel();
+  }
+  if(id==="family"){
+    var btn=$("jp-hold"),fill=btn.querySelector(".hold-fill"),t0=null,timer=null;
+    btn.addEventListener("pointerdown",function(ev){
+      ev.preventDefault();t0=Date.now();
+      timer=setInterval(function(){
+        var pct=clamp((Date.now()-t0)/1600*100,0,100);
+        fill.style.width=pct+"%";
+        if(pct>=100){clearInterval(timer);done();}
+      },30);
+    });
+    ["pointerup","pointerleave","pointercancel"].forEach(function(t){
+      btn.addEventListener(t,function(){
+        if(timer)clearInterval(timer);
+        if(fill.style.width!=="100%")fill.style.width="0";
+      });
+    });
+  }else if(id==="aidq"){
+    var n=0;
+    el.querySelectorAll("[data-aid]").forEach(function(card){
+      card.addEventListener("click",function(){
+        if(card.classList.contains("assigned"))return;
+        card.classList.add("assigned");
+        card.querySelector(".ship-state").textContent="✓ 已包紮、遞水";
+        n++;$("jp-aid-status").textContent="逐個撳傷者幫佢包紮（"+n+"／3）";
+        if(n>=3)setTimeout(done,500);
+      });
+    });
+  }else{
+    var card2=$("jp-drag"),slot=$("jp-slot"),armed=false,drag=null;
+    card2.addEventListener("pointerdown",function(ev){
+      drag={x:ev.clientX,y:ev.clientY,moved:false,ghost:null};
+      card2.setPointerCapture(ev.pointerId);
+    });
+    card2.addEventListener("pointermove",function(ev){
+      if(!drag)return;
+      if(Math.abs(ev.clientX-drag.x)+Math.abs(ev.clientY-drag.y)>14)drag.moved=true;
+      if(drag.moved){
+        if(!drag.ghost){
+          drag.ghost=document.createElement("div");drag.ghost.className="drag-ghost";
+          drag.ghost.textContent=card2.textContent;document.body.appendChild(drag.ghost);
+        }
+        drag.ghost.style.left=ev.clientX+"px";drag.ghost.style.top=ev.clientY+"px";
+      }
+    });
+    card2.addEventListener("pointerup",function(ev){
+      if(!drag)return;
+      var wasDrag=drag.moved;
+      if(drag.ghost)drag.ghost.remove();
+      drag=null;
+      if(wasDrag){
+        var r=slot.getBoundingClientRect();
+        if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom){
+          slot.classList.add("filled");done();
+        }else $("jp-hands-status").textContent="拖到目標格先放手。";
+      }else{
+        armed=!armed;card2.classList.toggle("armed",armed);
+        $("jp-hands-status").textContent=armed?"已揀，而家點目標格。":"";
+      }
+    });
+    slot.addEventListener("click",function(){
+      if(armed){slot.classList.add("filled");done();}
+    });
+  }
 }
 
 /* ============================================================

@@ -39,7 +39,7 @@
       checks:{north:false,b17:false,ward:false}, checkTimes:{},
       rescueArrivals:0, firstRescueAt:null, stabilized:0,
       readinessAtAttack:null, fatigueWarned:false, phoneFaultUntil:0,
-      dialogueNotes:[], journal:[], fired:{}, randomUsed:{},
+      dialogueNotes:[], journal:[], fired:{}, randomUsed:{}, hands:{radar:0,wire:0,rescue:0},
       scoreParts:{}
     };
   }
@@ -448,7 +448,7 @@
         waitMsg:"北方尚未有明確接觸，巡邏機先在北岸外海搜索。",
         done:function(){
           addFeed("情報核對", "巡邏回報：北方機群規模龐大、航向直指瓦胡島，絕不是一隊 B-17。這是來襲機群的可能性極高——立即戒備！", "urgent");
-          changeTrust("opana",8,"奧帕納操作員");
+          changeTrust("opana",8,"奧帕納操作員"); changeTrust("taylor",6,"泰勒中尉");
         }},
       b17:{label:"核對 B-17 抵達資料", base:8, need:function(){ return true; },
         waitMsg:"",
@@ -646,29 +646,31 @@
     var el=$("pearl-objective-text"); if(!el||!G) return;
     var t=G.time, text;
     var attackBases=baseList().filter(function(b){return b.status==="attack";});
-    if(G.ended){
+    if(!$("hands-panel").hidden){
+      text="目標："+$("hands-goal").textContent.replace(/^目標：/,"");
+    }else if(G.ended){
       text="目標：值班結束——閱讀值班報告，回顧真實歷史。";
     }else if(!$("decision-card").hidden){
-      text="目標：作出最後命令——閱讀下方決策卡，揀 A 或 B。";
+      text="目標：親手操作緊——跟住操作段指示拖、撳、長按。";
     }else if(!$("dialogue-card").hidden){
-      text="目標：回應電話對話——揀一個回覆，影響信任與情報速度。";
+      text="目標：聽完電話撳「收到」，然後去做任務——信任由表現決定。";
     }else if(G.char.skillPoints>0){
       text="目標：你升級了！去下方「狀態」分頁，揀一項技能加強。";
     }else if(t>=7*60+55&&attackBases.length){
-      text="目標：組織救援——點選紅色受襲據點（"+attackBases.map(function(b){return b.def.short;}).join("、")+
-        "），揀救援隊數後按「派救援隊」"+(G.washingtonAt===null?"；同時記得向華盛頓報告":"")+"。";
+      text="目標：拖「🚑 救援隊」牌去紅色受襲據點（"+attackBases.map(function(b){return b.def.short;}).join("、")+
+        "）"+(G.washingtonAt===null?"；再拖「📡 華盛頓電文」牌去珍珠港報告":"")+"。";
     }else if(t>=7*60+55){
       text="目標：保持防空與救援就位，等待攻擊平息"+(G.washingtonAt===null?"；未向華盛頓報告的話現在發電文":"")+"。";
     }else if(t>=7*60+2&&!G.checks.north&&!G.checks.b17){
-      text="目標：核對 07:02 雷達報告——點選「奧帕納雷達站」，用命令核對北方機群或 B-17 資料。";
+      text="目標：去雷達畫面撳光點追蹤北方機群，估數量、對 B-17 卡、長按發報告。";
     }else if(t>=7*60+2&&G.localAlertAt===null){
-      text="目標：情報已核對——考慮發出全島警報，令各據點提高警戒。";
+      text="目標：拖電線接通各基地警報，或者拖「📨 全島警報」牌去據點。";
     }else if(t>=6*60+37&&!G.checks.ward){
-      text="目標：催促核實沃德號潛艇報告——點選「珍珠港／福特島」，用命令核實港外報告。";
+      text="目標：拖「✈ 戰機隊」／「🛡 防空炮」牌去據點做準備；沃德號報告可喺後備按鈕核實。";
     }else if(t>=6*60+55){
       text="目標：留意雷達與 B-17 抵達消息，檢查各據點警戒；情報進來時「情報」分頁會有紅點。";
     }else{
-      text="目標：清晨值班——點選地圖據點檢查狀態、提高警戒，等待情報進來。";
+      text="目標：清晨值班——拖命令牌去據點提高準備（戰機／防空／分散），等待情報。";
     }
     if(text!==lastObjective){ lastObjective=text; el.textContent=text; }
   }
@@ -679,152 +681,715 @@
     var card = $("dialogue-card"); card.hidden = false;
     $("npc-name").textContent = dlg.name;
     $("npc-role").textContent = dlg.role;
-    $("npc-trust").textContent = "信任度 "+G.char.trust[dlg.who]+"／100";
+    $("npc-trust").textContent = "信任度 "+G.char.trust[dlg.who]+"／100（由任務表現決定）";
     $("npc-line").textContent = "「"+dlg.line+"」";
     var box = $("dlg-opts"); box.innerHTML = "";
-    dlg.options.forEach(function(opt){
-      var btn = document.createElement("button");
-      btn.type="button"; btn.className="dlg-opt";
-      btn.innerHTML = opt.label+(opt.sub?"<span>"+opt.sub+"</span>":"");
-      btn.addEventListener("click", function(){
-        card.hidden = true; G.modalOpen = false;
-        G.dialogueNotes.push(fmt(G.time)+" 與"+dlg.name+"："+opt.label);
-        addJournal("與"+dlg.name+"對話："+opt.label+"。");
-        if(opt.apply) opt.apply();
-        gainXP(opt.xp||8);
-        if(dlg.fact) showFact(dlg.fact[0], dlg.fact[1]);
-        renderAll();
-      });
-      box.appendChild(btn);
+    var btn = document.createElement("button");
+    btn.type="button"; btn.className="dlg-opt"; btn.id="dlg-ack";
+    btn.innerHTML = "收到，去做 →"+(dlg.task?"<span>任務："+dlg.task+"</span>":"");
+    btn.addEventListener("click", function(){
+      card.hidden = true; G.modalOpen = false;
+      G.dialogueNotes.push(fmt(G.time)+" 與"+dlg.name+"：收到，"+(dlg.task||"繼續值班"));
+      addJournal("與"+dlg.name+"通話後立即行動："+(dlg.task||"繼續值班")+"。");
+      if(dlg.fact) showFact(dlg.fact[0], dlg.fact[1]);
+      if(dlg.onAck) dlg.onAck();
+      renderAll();
     });
+    box.appendChild(btn);
     card.scrollIntoView({behavior:"smooth",block:"nearest"});
   }
   var DIALOGUES = {
     short:function(){ openDialogue({
-      who:"short", name:"肖特中將", role:"夏威夷陸軍司令（電話）", fact:["肖特將軍與第472號電文","1941年11月27日，陸軍第472號電文致夏威夷陸軍司令肖特。肖特判斷主要威脅是島內破壞，命令飛機集中停放以便看守；空襲時許多飛機在地面被摧毀。"],
-      line:"參謀，我收到陸軍第472號電文，說敵對行動隨時可能爆發，但偵察措施不要驚動平民。我認為島內破壞才是主要威脅，飛機集中停放較易看守。你怎麼看？",
-      options:[
-        {label:"「將軍，集中停放防破壞，但也請容許部分飛機分散待命。」",
-         sub:"折衷：肖特信任上升，分散命令執行較快。", xp:12,
-         apply:function(){ changeTrust("short",12,"肖特將軍");
-           addFeed("對話","肖特接受折衷：部分飛機可分散待命，地面警衛同時加強。","good"); }},
-        {label:"「警告已明言隨時可能爆發，應全面分散飛機並加強防空。」",
-         sub:"堅持戒備：各機場分散程度上升，但肖特信任下降。", xp:12,
-         apply:function(){ changeTrust("short",-8,"肖特將軍");
-           baseList().forEach(function(b){ if(b.def.airfield) b.disperse=clamp(b.disperse+8,0,100); });
-           addFeed("對話","肖特不太認同，但你已下令各機場開始分散部分飛機。"); }},
-        {label:"「同意將軍，先防範破壞，維持一般警戒。」",
-         sub:"順從：疲勞下降，肖特信任上升，但飛機更集中。", xp:6,
-         apply:function(){ changeTrust("short",10,"肖特將軍");
-           G.fatigue=clamp(G.fatigue-8,0,100);
-           baseList().forEach(function(b){ if(b.def.airfield) b.disperse=clamp(b.disperse-6,0,100); }); }},
-        {label:"跳過對話，繼續值班", sub:"不表態，信任不變。", xp:0, apply:function(){}}
-      ]});},
+      who:"short", name:"肖特中將", role:"夏威夷陸軍司令（電話）",
+      fact:["肖特將軍與第472號電文","1941年11月27日，陸軍第472號電文致夏威夷陸軍司令肖特。肖特判斷主要威脅是島內破壞，命令飛機集中停放以便看守；空襲時許多飛機在地面被摧毀。"],
+      line:"參謀，陸軍第472號電文說敵對行動隨時可能爆發，偵察不要驚動平民。我認為島內破壞才是主要威脅。基地準備就交給你——做得好，我自然信你。",
+      task:"拖「🛩 分散飛機」同「🛡 防空炮」牌去機場據點，親手提高準備",
+      onAck:function(){ addFeed("任務","肖特交低準備工作：拖命令牌去惠勒、希卡姆等機場分散飛機、防空就位。做得多，肖特信任升得快。"); }
+    });},
     kimmel:function(){ openDialogue({
-      who:"kimmel", name:"金梅爾上將", role:"太平洋艦隊司令（電話）", fact:["金梅爾上將與「戰爭警告」","1941年11月27日，海軍作戰部長史塔克致太平洋艦隊司令金梅爾的電文明言此為「戰爭警告」。12月7日清晨，沃德號攻擊袖珍潛艇的報告逐級上報，傳遞緩慢。"],
-      line:"我收到史塔克的電文，那是明言的「戰爭警告」。剛才又有報告說沃德號在港外攻擊了一艘袖珍潛艇，報告還在逐級上報、未經確認。你建議怎樣處理？",
-      options:[
-        {label:"「立即催促核實潛艇報告，同時提高港內警戒。」",
-         sub:"主動核實：自動開始核實沃德號報告，金梅爾信任上升。", xp:14,
-         apply:function(){ changeTrust("kimmel",12,"金梅爾上將"); intelCheck("ward"); }},
-        {label:"「先等確認，避免誤報驚動全島。」",
-         sub:"謹慎：信任略升，但核實會更遲。", xp:6,
-         apply:function(){ changeTrust("kimmel",4,"金梅爾上將");
-           addFeed("對話","金梅爾同意先等確認。報告繼續在各級之間傳遞，時間一分一秒過去。"); }},
-        {label:"「潛艇加戰爭警告，足以發出全島警報。」",
-         sub:"果斷：立即發出全島警報；若最終是誤報，疲勞與信任會受損。", xp:12,
-         apply:function(){ changeTrust("kimmel",6,"金梅爾上將"); sendLocalAlert("經金梅爾同意"); }},
-        {label:"跳過對話，繼續值班", sub:"不表態，信任不變。", xp:0, apply:function(){}}
-      ]});},
+      who:"kimmel", name:"金梅爾上將", role:"太平洋艦隊司令（電話）",
+      fact:["金梅爾上將與「戰爭警告」","1941年11月27日，海軍作戰部長史塔克致太平洋艦隊司令金梅爾的電文明言此為「戰爭警告」。12月7日清晨，沃德號攻擊袖珍潛艇的報告逐級上報，傳遞緩慢。"],
+      line:"史塔克的電文是明言的「戰爭警告」。沃德號在港外攻擊袖珍潛艇的報告還在逐級上報——你去催、去核實，唔好等。",
+      task:"核實沃德號報告（後備按鈕），同時拖戰機／防空牌去據點戒備",
+      onAck:function(){ intelCheck("ward"); }
+    });},
     taylor:function(){ openDialogue({
-      who:"taylor", name:"泰勒中尉 ＋ 奧帕納操作員", role:"情報中心值班軍官／洛克德與埃利奧特（電話）", fact:["07:02 · 奧帕納雷達站","操作員洛克德與埃利奧特報告北方大型機群，泰勒中尉以為是 B-17。情報的價值不在於有沒有，而在於能否被正確解讀與及時傳遞。"],
-      line:"奧帕納雷達站報告北方有大型機群接近。操作員洛克德與埃利奧特說光點異常密集。不過今天預計有 B-17 由本土飛抵，我認為多半是它們，不用擔心。你要我怎樣回覆他們？",
-      options:[
-        {label:"追問數量：「機群大約多少架？與 B-17 的數量對得上嗎？」",
-         sub:"追問細節：泰勒與操作員信任上升，自動核對 B-17 資料。", xp:16,
-         apply:function(){ changeTrust("taylor",10,"泰勒中尉"); changeTrust("opana",10,"奧帕納操作員");
-           intelCheck("b17"); }},
-        {label:"要求核對：「先通知防空單位戒備，同時派巡邏機偵察北方。」",
-         sub:"先戒備再核實：自動偵察北方機群，各據點警戒上升。", xp:16,
-         apply:function(){ changeTrust("taylor",6,"泰勒中尉"); changeTrust("opana",12,"奧帕納操作員");
-           baseList().forEach(function(b){ b.alert=Math.max(b.alert,2); });
-           intelCheck("north"); }},
-        {label:"接受判斷：「應該是 B-17，不用發警報。」",
-         sub:"接受泰勒判斷：泰勒信任上升，但操作員信任下降，情報核對變慢。", xp:4,
-         apply:function(){ changeTrust("taylor",8,"泰勒中尉"); changeTrust("opana",-14,"奧帕納操作員");
-           addFeed("對話","你接受了 B-17 的解釋。奧帕納的操作員放下電話，螢幕上的光點仍在接近。","urgent"); }},
-        {label:"跳過對話，自己判斷", sub:"不表態，信任不變。", xp:0, apply:function(){}}
-      ]});}
+      who:"taylor", name:"泰勒中尉 ＋ 奧帕納操作員", role:"情報中心／洛克德與埃利奧特（電話）",
+      fact:["07:02 · 奧帕納雷達站","操作員洛克德與埃利奧特報告北方大型機群，泰勒中尉以為是 B-17。情報的價值不在於有沒有，而在於能否被正確解讀與及時傳遞。"],
+      line:"奧帕納報告北方有大型機群，洛克德說光點異常密集。我本來以為是 B-17——但你親自去雷達畫面睇清楚，追蹤佢、數清楚，再報告。",
+      task:"去雷達畫面撳光點追蹤機群，估數量，對 B-17 卡，長按發報告",
+      onAck:function(){ startRadarGame(); }
+    });}
   };
 
-  /* ================= A/B 最後命令（階段二、三） ================= */
-  function openDecision(cfg){
-    G.modalOpen = true;
-    var card = $("decision-card"); card.hidden = false;
-    $("decision-kicker").textContent = cfg.kicker;
-    $("decision-title").textContent = cfg.title;
-    $("decision-text").textContent = cfg.text;
-    var box = $("decision-choices"); box.innerHTML = "";
-    cfg.choices.forEach(function(c){
-      var btn = document.createElement("button");
-      btn.type="button"; btn.className="choice";
-      btn.innerHTML = "<span class=\"letter\" aria-hidden=\"true\">"+c.letter+"</span><span>"+
-        "<span class=\"c-title\">"+c.title+"</span><span class=\"c-desc\">"+c.desc+"</span></span>";
-      btn.addEventListener("click", function(){
-        card.hidden = true; G.modalOpen = false;
-        cfg.onPick(c.letter);
-        addJournal(cfg.kicker+"最後命令 "+c.letter+"："+c.title+"。");
-        if(c.apply) c.apply();
-        gainXP(c.xp||10);
-        renderAll();
+  /* ================= 親手操作：拖放派兵 ================= */
+  var armedToken=null;
+  function disarmToken(){
+    armedToken=null;
+    document.querySelectorAll("#token-tray .token").forEach(function(t){ t.classList.remove("armed"); });
+  }
+  function executeToken(token, base){
+    if(!G.simActive) return;
+    G.selected=base.def.id;
+    if(token==="alert"){
+      if(G.localAlertAt!==null) addFeed("警報","全島警報已經發出。");
+      else sendLocalAlert("拖放警報電文");
+    }else if(token==="washington"){
+      if(G.washingtonAt!==null) addFeed("通訊","華盛頓電文已經發出。");
+      else sendWashington();
+    }else{
+      var cmd=COMMANDS.filter(function(c){ return c.id===token; })[0];
+      if(cmd && !cmd.disabled(base)){ cmd.run(base); }
+      else addFeed("調度", base.def.name+"而家做唔到呢個命令（可能已完成／執行中／唔適用），試吓拖去第二個據點。","urgent");
+    }
+    renderAll();
+  }
+  function baseFromPoint(x,y){
+    var el=document.elementFromPoint(x,y);
+    var chip=el&&el.closest?el.closest("[data-base]"):null;
+    if(chip) return G.bases[chip.getAttribute("data-base")];
+    var rect=canvas.getBoundingClientRect();
+    if(x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom){
+      var nx=(x-rect.left)/rect.width, ny=(y-rect.top)/rect.height, best=null,bd=1e9;
+      baseList().forEach(function(b){
+        var dx=b.def.x-nx, dy=(b.def.y-ny)*1.25, d=dx*dx+dy*dy;
+        if(d<bd){ bd=d; best=b; }
       });
-      box.appendChild(btn);
+      if(best&&bd<.03) return best;
+    }
+    return null;
+  }
+  (function initTokens(){
+    document.querySelectorAll("#token-tray .token").forEach(function(tok){
+      var drag=null;
+      tok.addEventListener("pointerdown",function(ev){
+        drag={x:ev.clientX,y:ev.clientY,moved:false,ghost:null};
+        tok.setPointerCapture(ev.pointerId);
+      });
+      tok.addEventListener("pointermove",function(ev){
+        if(!drag) return;
+        if(Math.abs(ev.clientX-drag.x)+Math.abs(ev.clientY-drag.y)>14) drag.moved=true;
+        if(drag.moved){
+          if(!drag.ghost){
+            drag.ghost=document.createElement("div");
+            drag.ghost.className="drag-ghost"; drag.ghost.textContent=tok.textContent;
+            document.body.appendChild(drag.ghost);
+          }
+          drag.ghost.style.left=ev.clientX+"px"; drag.ghost.style.top=ev.clientY+"px";
+        }
+      });
+      tok.addEventListener("pointerup",function(ev){
+        if(!drag) return;
+        var wasDrag=drag.moved;
+        if(drag.ghost) drag.ghost.remove();
+        drag=null;
+        if(wasDrag){
+          var base=baseFromPoint(ev.clientX,ev.clientY);
+          if(base){ executeToken(tok.getAttribute("data-token"),base); disarmToken(); }
+          else addFeed("調度","拖到地圖據點或下方據點名牌先放手，先派到兵。");
+        }else{
+          if(armedToken===tok.getAttribute("data-token")) disarmToken();
+          else{
+            disarmToken();
+            armedToken=tok.getAttribute("data-token");
+            tok.classList.add("armed");
+            addFeed("調度","已揀「"+tok.textContent.trim()+"」，而家點地圖據點或據點名牌派過去。");
+          }
+        }
+      });
+      tok.addEventListener("pointercancel",function(){
+        if(drag&&drag.ghost) drag.ghost.remove();
+        drag=null;
+      });
     });
-    card.scrollIntoView({behavior:"smooth",block:"nearest"});
+    /* 拖據點名牌去另一據點 = 派救援 */
+    var chipDrag=null;
+    document.addEventListener("pointerdown",function(ev){
+      var chip=ev.target.closest?ev.target.closest("#base-chips .base-chip"):null;
+      if(chip) chipDrag={id:chip.getAttribute("data-base"),x:ev.clientX,y:ev.clientY};
+    });
+    document.addEventListener("pointerup",function(ev){
+      if(!chipDrag) return;
+      var moved=Math.abs(ev.clientX-chipDrag.x)+Math.abs(ev.clientY-chipDrag.y)>36;
+      if(moved&&G.simActive){
+        var dest=baseFromPoint(ev.clientX,ev.clientY);
+        var src=G.bases[chipDrag.id];
+        if(dest&&dest.def.id!==src.def.id){
+          if(src.rescue>0){
+            var qty=Math.min(G.qtyRescue,src.rescue);
+            src.rescue-=qty;
+            var dx=src.def.x-dest.def.x, dy=src.def.y-dest.def.y;
+            var travel=clamp(6+Math.sqrt(dx*dx+dy*dy)*55,8,34);
+            (function(srcB,destB,q,travel){
+              G.units.push({kind:"rescue",label:"救援×"+q,qty:q,from:srcB.def,to:destB.def,t:0,dur:travel,
+                onArrive:function(){
+                  destB.rescue+=q;
+                  if(destB.status==="attack"||destB.status==="rescue"){
+                    destB.arrived+=q; G.rescueArrivals+=q;
+                    if(G.firstRescueAt===null) G.firstRescueAt=G.time;
+                    if(G.time<=8*60+30) completeQuest("medical");
+                    if(destB.arrived>=destB.need&&destB.status!=="stable"){
+                      destB.status="stable"; G.stabilized++; gainXP(25);
+                      addFeed("救援",destB.def.name+"得到足夠救援，情況穩定。","good");
+                      if(G.stabilized>=2) completeQuest("rescue");
+                    }
+                  }
+                  renderAll();
+                }});
+            })(src,dest,qty,travel);
+            addFeed("調度","親手拖派："+qty+" 隊救援由"+src.def.name+"前往"+dest.def.name+"，約 "+Math.round(travel)+" 分鐘抵達。");
+            addJournal("拖派救援隊："+src.def.name+" → "+dest.def.name+"（"+qty+" 隊）。");
+            renderAll();
+          }else addFeed("調度",src.def.name+"冇救援隊可派，試吓由第二個據點拖。","urgent");
+        }
+      }
+      chipDrag=null;
+    });
+    /* 點據點名牌完成 tap-tap 派兵 */
+    document.addEventListener("click",function(ev){
+      if(!armedToken||!G.simActive) return;
+      var chip=ev.target.closest?ev.target.closest("#base-chips .base-chip"):null;
+      if(chip){
+        executeToken(armedToken,G.bases[chip.getAttribute("data-base")]);
+        disarmToken();
+      }
+    },true);
+  })();
+
+  /* ================= 親手操作小遊戲（通用面板） ================= */
+  var handsCleanup=null;
+  function openHands(kicker,title,goal,onSkip){
+    G.modalOpen=true;
+    var panel=$("hands-panel"); panel.hidden=false;
+    panel.dataset.phase="start";
+    $("hands-kicker").textContent=kicker;
+    $("hands-title").textContent=title;
+    $("hands-goal").textContent=goal;
+    var stage=$("hands-stage"); stage.innerHTML="";
+    $("hands-skip").onclick=function(){
+      if(handsCleanup){ handsCleanup(); handsCleanup=null; }
+      panel.hidden=true; G.modalOpen=false;
+      if(onSkip) onSkip();
+      renderAll();
+    };
+    panel.scrollIntoView({behavior:"smooth",block:"start"});
+    return stage;
   }
-  function decision2(){
-    openDecision({
-      kicker:"階段二最後命令 · "+fmt(G.time),
-      title:"不明機群正在接近，你下達甚麼命令？",
-      text:"北方大型機群、東方接近的 B-17、港外潛艇報告同時存在。核對需要時間，時鐘不會等人——但現在時鐘為你暫停。",
-      onPick:function(l){ G.decision2=l; },
-      choices:[
-        {letter:"A", title:"假設是 B-17，不發出警報",
-         desc:"B-17 預計今日抵達，方向大致吻合；為免虛驚一場，先不通知防空單位。部隊可休息，但若判斷錯誤，代價極大。",
-         xp:4, apply:function(){
-           G.fatigue=clamp(G.fatigue-6,0,100);
-           addFeed("命令","你決定不發警報，相信北方機群是 B-17。歷史上，泰勒中尉正是這樣回覆奧帕納的。","urgent");
-         }},
-        {letter:"B", title:"通知防空單位準備，核實所有報告",
-         desc:"各據點警戒升至至少 2 級，催促核實沃德號報告。即使是誤報，疲勞與信任受損也好過毫無準備。",
-         xp:16, apply:function(){
-           baseList().forEach(function(b){ b.alert=Math.max(b.alert,2); });
-           if(!G.checks.ward) intelCheck("ward");
-           addFeed("命令","防空單位收到戒備通知，沃德號報告被催促核實。兩條線索開始互相印證。","good");
-         }}
-      ]});
+  function closeHands(){
+    if(handsCleanup){ handsCleanup(); handsCleanup=null; }
+    $("hands-panel").hidden=true; G.modalOpen=false; renderAll();
   }
-  function decision3(){
-    openDecision({
-      kicker:"階段三最後命令 · "+fmt(G.time),
-      title:"空襲已經開始，你立即下達甚麼命令？",
-      text:"前線報告互相矛盾，完整戰況尚未形成。每一分鐘都有人在等待命令。",
-      onPick:function(l){ G.decision3=l; },
-      choices:[
-        {letter:"A", title:"等待完整命令與確認戰況",
-         desc:"先核實攻擊規模與上級指示，避免在混亂中下錯命令。但防空、救援與對外報告都會延遲。",
-         xp:4, apply:function(){
-           addFeed("命令","你決定先確認戰況。前線單位各自應變，通訊更加混亂——危機中「不作決定」本身也是一個決定。","urgent");
-         }},
-        {letter:"B", title:"全面警報：防空、救援、向華盛頓報告",
-         desc:"立即發布全面警報，組織防空與救援，並發出電文：「珍珠港遭空襲，這不是演習。」",
-         xp:18, apply:function(){
-           if(G.localAlertAt===null) sendLocalAlert("全面警報");
-           else baseList().forEach(function(b){ b.alert=3; });
-           if(G.washingtonAt===null) sendWashington();
-           addFeed("命令","警報響徹瓦胡島。歷史上金梅爾發出了著名電文：「珍珠港遭空襲，這不是演習。」","good");
-         }}
-      ]});
+  function canvasPos(cv,ev){
+    var r=cv.getBoundingClientRect();
+    return {x:(ev.clientX-r.left)/r.width*cv.width, y:(ev.clientY-r.top)/r.height*cv.height};
+  }
+
+  /* ---- 小遊戲 A：07:02 奧帕納雷達追蹤 ---- */
+  function startRadarGame(){
+    if(G.hands.radar>0||G.checks.north) return;
+    var started=Date.now();
+    var stage=openHands("親手操作 A · 07:02 奧帕納雷達站","撳光點，追蹤北方機群",
+      "目標：掃描掃過時光點最光——撳中北方紅色光點追蹤（要 8 個），唔好撳東方黃色 B-17。跟住估數量、拖 B-17 卡對照、長按發報告。",
+      function(){
+        G.checks.b17=true; G.checkTimes.b17=G.time;
+        G.hands.radar=.3; gainXP(10);
+        addFeed("雷達","你跳過雷達操作，泰勒按 B-17 解釋處理；北方機群未被親自核實。","urgent");
+        addJournal("跳過雷達追蹤操作。");
+        completeQuest("radar");
+      });
+    stage.innerHTML='<canvas class="hands-canvas" id="radar-cv" width="680" height="500" aria-label="雷達畫面：撳北方光點追蹤"></canvas>'+
+      '<p class="hands-status" id="radar-status">已追蹤 0／8 · 撳北方紅色光點</p><div id="radar-next"></div>';
+    var cv=$("radar-cv"), c=cv.getContext("2d");
+    var north=[], east=[], i;
+    for(i=0;i<16;i++) north.push({x:300+Math.random()*170-40,y:70+Math.random()*130,tracked:false,r:13});
+    for(i=0;i<7;i++) east.push({x:520+Math.random()*110,y:300+Math.random()*80,r:11});
+    var tracked=0, mistakes=0, phase="track", raf=null, sweep=0;
+    $("hands-panel").dataset.phase="track";
+    function draw(){
+      sweep=(Date.now()/2600)*Math.PI*2;
+      c.fillStyle="#071826"; c.fillRect(0,0,680,500);
+      c.strokeStyle="rgba(111,199,154,.35)"; c.lineWidth=1.5;
+      [70,140,210].forEach(function(r){ c.beginPath(); c.arc(340,470,r,Math.PI,Math.PI*2); c.stroke(); });
+      c.fillStyle="rgba(111,199,154,.9)"; c.font="bold 16px sans-serif"; c.textAlign="center";
+      c.fillText("奧帕納雷達站",340,492);
+      c.fillStyle="#ff9a8a"; c.fillText("北方不明機群",340,34);
+      c.fillStyle="#f0c46c"; c.fillText("東方接觸（B-17？）",575,282);
+      var grad=c.createConicGradient?null:null;
+      c.save(); c.translate(340,470); c.rotate(sweep);
+      c.fillStyle="rgba(111,199,154,.20)";
+      c.beginPath(); c.moveTo(0,0); c.arc(0,0,430,-.5,0); c.closePath(); c.fill();
+      c.strokeStyle="rgba(111,199,154,.9)"; c.lineWidth=2.5;
+      c.beginPath(); c.moveTo(0,0); c.lineTo(430,0); c.stroke(); c.restore();
+      function blip(b,color){
+        var ang=Math.atan2(b.y-470,b.x-340);
+        var diff=Math.abs(((sweep-ang)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);
+        var glow=clamp(1-diff/1.4,.25,1);
+        c.globalAlpha=b.tracked?1:glow;
+        c.beginPath(); c.arc(b.x,b.y,b.r,0,Math.PI*2); c.fillStyle=color; c.fill();
+        c.globalAlpha=1;
+        if(b.tracked){
+          c.beginPath(); c.arc(b.x,b.y,b.r+8,0,Math.PI*2);
+          c.strokeStyle="#6fc79a"; c.lineWidth=3; c.stroke();
+          c.fillStyle="#6fc79a"; c.font="bold 15px sans-serif"; c.fillText("✓",b.x,b.y-b.r-12);
+        }
+      }
+      north.forEach(function(b){ blip(b,"#e06a5e"); });
+      east.forEach(function(b){ blip(b,"#f0c46c"); });
+      if(phase==="track") raf=requestAnimationFrame(draw);
+    }
+    draw();
+    handsCleanup=function(){ if(raf) cancelAnimationFrame(raf); };
+    cv.addEventListener("pointerdown",function(ev){
+      if(phase!=="track") return;
+      var p=canvasPos(cv,ev), hit=null;
+      north.forEach(function(b){
+        if(!b.tracked&&Math.hypot(b.x-p.x,b.y-p.y)<42) hit=b;
+      });
+      if(hit){
+        hit.tracked=true; tracked++;
+        $("radar-status").textContent="已追蹤 "+tracked+"／8"+(tracked>=8?" · 追蹤完成！":" · 繼續撳北方光點");
+        $("hands-panel").dataset.tracked=tracked;
+        if(tracked>=8) estimatePhase();
+        return;
+      }
+      var eastHit=east.some(function(b){ return Math.hypot(b.x-p.x,b.y-p.y)<40; });
+      if(eastHit){
+        mistakes++;
+        $("radar-status").textContent="嗰啲係東方 B-17 方向，唔係北方目標——撳返北方紅色光點（已追蹤 "+tracked+"／8）";
+      }
+    });
+    function estimatePhase(){
+      phase="estimate"; $("hands-panel").dataset.phase="estimate";
+      var box=$("radar-next");
+      box.innerHTML='<p class="hands-status">光點咁密，機群大約有幾多架？拖滑桿估數量。</p>'+
+        '<div class="estimate-row"><span>估計</span><input type="range" id="radar-est" min="5" max="220" value="20" aria-label="估計機群數量">'+
+        '<span class="estimate-val" id="radar-est-val">20</span><span>架</span>'+
+        '<button type="button" class="btn" id="radar-est-ok">確認估計</button></div>';
+      var slider=$("radar-est");
+      slider.addEventListener("input",function(){ $("radar-est-val").textContent=slider.value; });
+      $("radar-est-ok").addEventListener("click",function(){ cardPhase(parseInt(slider.value,10)); });
+      box.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+    function cardPhase(estimate){
+      phase="card"; $("hands-panel").dataset.phase="card";
+      var box=$("radar-next");
+      box.innerHTML='<p class="hands-status">你估約 '+estimate+' 架。而家拖下面張 B-17 資料卡，去對照格同北方機群比一比（或點卡再點格）。</p>'+
+        '<div class="hands-card" id="b17-card" role="button" tabindex="0">🃏 B-17 資料卡：約 12 架 · 由東方接近 · 預定今日抵達</div>'+
+        '<div class="hands-slot" id="b17-slot">拖張卡嚟呢度對照北方機群</div>';
+      var card=$("b17-card"), slot=$("b17-slot"), armed=false, drag=null;
+      function finishCard(){
+        slot.classList.add("filled");
+        slot.textContent="對照結果：北方機群規模遠超 12 架、方向亦唔同——唔係 B-17！";
+        card.style.opacity=".45";
+        sendPhase(estimate);
+      }
+      card.addEventListener("pointerdown",function(ev){
+        drag={x:ev.clientX,y:ev.clientY,moved:false,ghost:null};
+        card.setPointerCapture(ev.pointerId);
+      });
+      card.addEventListener("pointermove",function(ev){
+        if(!drag) return;
+        if(Math.abs(ev.clientX-drag.x)+Math.abs(ev.clientY-drag.y)>14) drag.moved=true;
+        if(drag.moved){
+          if(!drag.ghost){
+            drag.ghost=document.createElement("div"); drag.ghost.className="drag-ghost";
+            drag.ghost.textContent="🃏 B-17 資料卡"; document.body.appendChild(drag.ghost);
+          }
+          drag.ghost.style.left=ev.clientX+"px"; drag.ghost.style.top=ev.clientY+"px";
+        }
+      });
+      card.addEventListener("pointerup",function(ev){
+        if(!drag) return;
+        var wasDrag=drag.moved;
+        if(drag.ghost) drag.ghost.remove();
+        drag=null;
+        if(wasDrag){
+          var r=slot.getBoundingClientRect();
+          if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom) finishCard();
+          else $("radar-status").textContent="拖到下面對照格先放手。";
+        }else{
+          armed=!armed; card.classList.toggle("armed",armed);
+        }
+      });
+      slot.addEventListener("click",function(){ if(armed) finishCard(); });
+      box.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+    function sendPhase(estimate){
+      phase="send"; $("hands-panel").dataset.phase="send";
+      var box=$("radar-next");
+      box.innerHTML='<p class="hands-status">結論：北方係大型來襲機群。長按下面按鈕發報告畀指揮部（按住唔放）。</p>'+
+        '<button type="button" class="hold-btn" id="radar-send"><i class="hold-fill"></i><span>📨 長按發送雷達報告</span></button>';
+      var btn=$("radar-send"), fill=btn.querySelector(".hold-fill"), t0=null, timer=null;
+      function start(ev){
+        ev.preventDefault(); t0=Date.now();
+        timer=setInterval(function(){
+          var pct=clamp((Date.now()-t0)/1200*100,0,100);
+          fill.style.width=pct+"%";
+          if(pct>=100){ clearInterval(timer); finishRadar(estimate); }
+        },30);
+      }
+      function stop(){
+        if(timer) clearInterval(timer);
+        if(fill.style.width!=="100%") fill.style.width="0";
+      }
+      btn.addEventListener("pointerdown",start);
+      btn.addEventListener("pointerup",stop);
+      btn.addEventListener("pointerleave",stop);
+      btn.addEventListener("pointercancel",stop);
+      box.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+    function finishRadar(estimate){
+      var secs=(Date.now()-started)/1000;
+      var estScore=estimate>=50?1:estimate>=25?.6:.3;
+      var speedScore=secs<50?1:secs<90?.7:.45;
+      var quality=clamp(.45*estScore+.35*speedScore+.2*clamp(1-mistakes*.15,0,1),0,1);
+      G.hands.radar=quality;
+      G.checks.north=true; G.checkTimes.north=G.time;
+      G.checks.b17=true; G.checkTimes.b17=G.time;
+      changeTrust("opana",12,"奧帕納操作員");
+      changeTrust("taylor",8,"泰勒中尉");
+      baseList().forEach(function(b){ b.alert=Math.max(b.alert,2); });
+      gainXP(Math.round(25+quality*25));
+      addFeed("雷達報告","你親手追蹤北方機群（估約 "+estimate+" 架），對照 B-17 卡證實唔係 B-17，報告已發出。各據點警戒提升——跟住拖電線接通警報！","urgent");
+      addJournal("親手追蹤雷達機群並發報告（估約 "+estimate+" 架，表現 "+Math.round(quality*100)+"%）。");
+      completeQuest("radar");
+      if(G.time<7*60+55) completeQuest("b17");
+      closeHands();
+    }
+  }
+
+  /* ---- 小遊戲 B：拖電線接通警報 ---- */
+  function startWireGame(){
+    if(G.hands.wire>0) return;
+    var nodes=[
+      {id:"wheeler",name:"惠勒機場",x:50,y:14},
+      {id:"kaneohe",name:"卡內奧赫",x:84,y:30},
+      {id:"pearl",name:"珍珠港",x:18,y:38},
+      {id:"hickam",name:"希卡姆機場",x:30,y:78},
+      {id:"ewa",name:"埃瓦機場",x:12,y:86},
+      {id:"bellows",name:"貝洛斯機場",x:82,y:80},
+      {id:"patrol",name:"✈ 巡邏區",x:68,y:56}
+    ];
+    var connected={}, count=0, remain=45, timer=null, finished=false;
+    var stage=openHands("親手操作 B · 警報接線","拖電線，接通各基地",
+      "目標：由「指揮部」拖一條線去每個基地放手接通（或點指揮部再點基地）。限時 45 秒，接得越多，警戒同防空升得越高；接通巡邏區會派戰機升空。",
+      function(){
+        G.hands.wire=.25;
+        ["pearl","hickam"].forEach(function(id){ G.bases[id].alert=Math.max(G.bases[id].alert,2); });
+        gainXP(5);
+        addFeed("警報","你跳過接線，只接通珍珠港同希卡姆，其餘基地要靠拖警報牌慢慢通知。","urgent");
+        addJournal("跳過警報接線操作。");
+      });
+    stage.innerHTML='<div class="wire-board" id="wire-board"><svg id="wire-svg"></svg>'+
+      '<button type="button" class="wire-node hq" id="wire-hq" style="left:50%;top:48%">📞 指揮部</button>'+
+      nodes.map(function(n){
+        return '<button type="button" class="wire-node" data-wire="'+n.id+'" style="left:'+n.x+'%;top:'+n.y+'%">'+n.name+"</button>";
+      }).join("")+"</div>"+
+      '<p class="hands-status" id="wire-status">已接通 0／7 · 尚餘 45 秒</p>'+
+      '<div class="btn-row"><button type="button" class="btn" id="wire-done">完成接線，繼續值班</button></div>';
+    var board=$("wire-board"), svg=$("wire-svg"), hq=$("wire-hq");
+    $("hands-panel").dataset.phase="wire";
+    function nodeCenter(el){
+      var br=board.getBoundingClientRect(), r=el.getBoundingClientRect();
+      return {x:r.left+r.width/2-br.left, y:r.top+r.height/2-br.top, w:br.width, h:br.height};
+    }
+    function drawLine(x1,y1,x2,y2,color,width,dash){
+      var line=document.createElementNS("http://www.w3.org/2000/svg","line");
+      line.setAttribute("x1",x1); line.setAttribute("y1",y1);
+      line.setAttribute("x2",x2); line.setAttribute("y2",y2);
+      line.setAttribute("stroke",color); line.setAttribute("stroke-width",width);
+      if(dash) line.setAttribute("stroke-dasharray","7 6");
+      svg.appendChild(line);
+      return line;
+    }
+    function connect(id,el){
+      if(connected[id]||finished) return;
+      connected[id]=true; count++;
+      el.classList.add("done"); el.textContent="✓ "+el.textContent;
+      var a=nodeCenter(hq), b=nodeCenter(el);
+      svg.setAttribute("viewBox","0 0 "+a.w+" "+a.h);
+      drawLine(a.x,a.y,b.x,b.y,"#6fc79a",4,false);
+      if(id==="patrol"){
+        var qty=Math.min(2,G.fightersReady);
+        G.fightersReady-=qty; G.fightersAir+=qty;
+        addFeed("警報","巡邏區接通："+qty+" 隊戰機升空待命。","good");
+      }else{
+        var base=G.bases[id];
+        base.alert=Math.max(base.alert,2);
+        base.aa=clamp(base.aa+8,0,100);
+        addFeed("警報",base.def.name+"接通：警戒升至 "+base.alert+" 級，防空就位中。","good");
+      }
+      gainXP(5);
+      $("wire-status").textContent="已接通 "+count+"／7 · 尚餘 "+remain+" 秒";
+      $("hands-panel").dataset.connected=count;
+      renderAll();
+      if(count>=7) setTimeout(function(){ finishWire(); },600);
+    }
+    function finishWire(){
+      if(finished) return; finished=true;
+      if(timer) clearInterval(timer);
+      G.hands.wire=count/7;
+      if(count>=4&&G.localAlertAt===null) sendLocalAlert("接線警報");
+      else if(count>0&&G.localAlertAt===null){
+        G.localAlertAt=G.time; completeQuest("alert");
+      }
+      changeTrust("short",Math.round(count*1.5),"肖特將軍");
+      addFeed("警報","接線完成：接通 "+count+"／7 個單位。"+(count>=5?"警報網絡大致完整，部隊迅速就位。":"未接通嘅基地要靠你拖警報牌逐個通知。"),count>=5?"good":"urgent");
+      addJournal("親手接線警報：接通 "+count+"／7。");
+      closeHands();
+    }
+    timer=setInterval(function(){
+      remain--;
+      var st=$("wire-status");
+      if(st) st.textContent="已接通 "+count+"／7 · 尚餘 "+Math.max(0,remain)+" 秒";
+      if(remain<=0) finishWire();
+    },1000);
+    handsCleanup=function(){ if(timer) clearInterval(timer); };
+    $("wire-done").addEventListener("click",finishWire);
+    var armed=false, dragLine=null;
+    hq.addEventListener("pointerdown",function(ev){
+      ev.preventDefault();
+      hq.setPointerCapture(ev.pointerId);
+      var a=nodeCenter(hq);
+      svg.setAttribute("viewBox","0 0 "+a.w+" "+a.h);
+      dragLine=drawLine(a.x,a.y,a.x,a.y,"#f0c46c",4,true);
+      hq.dataset.dragging="1";
+    });
+    hq.addEventListener("pointermove",function(ev){
+      if(!dragLine) return;
+      var br=board.getBoundingClientRect();
+      dragLine.setAttribute("x2",ev.clientX-br.left);
+      dragLine.setAttribute("y2",ev.clientY-br.top);
+    });
+    hq.addEventListener("pointerup",function(ev){
+      var wasLine=dragLine;
+      if(dragLine){ dragLine.remove(); dragLine=null; }
+      var el=document.elementFromPoint(ev.clientX,ev.clientY);
+      var node=el&&el.closest?el.closest("[data-wire]"):null;
+      if(node){ connect(node.getAttribute("data-wire"),node); armed=false; hq.classList.remove("armed"); return; }
+      /* 冇拖到基地：當點選指揮部，之後點基地接通 */
+      armed=!armed; hq.classList.toggle("armed",armed);
+      if(armed) $("wire-status").textContent="已揀指揮部，而家點一個基地接通（已接通 "+count+"／7）";
+    });
+    board.querySelectorAll("[data-wire]").forEach(function(el){
+      el.addEventListener("click",function(){
+        if(armed){ connect(el.getAttribute("data-wire"),el); }
+      });
+    });
+  }
+
+  /* ---- 小遊戲 C：空襲救援滅火 + 防空干擾 ---- */
+  function startRescueGame(){
+    if(G.hands.rescue>0) return;
+    var ships=[
+      {id:"pearl",name:"珍珠港艦隻",fire:100,assigned:false},
+      {id:"hickam",name:"希卡姆機場",fire:100,assigned:false},
+      {id:"wheeler",name:"惠勒機場",fire:100,assigned:false}
+    ];
+    var phase="assign", current=0, locks=0, raf=null;
+    var stage=openHands("親手操作 C · 空襲救援","拖救援隊，瞄水柱救火",
+      "目標：先拖「🚑 救援隊」牌去三個起火位置（或點牌再點位置）；跟住拖住水柱瞄準火源救熄；最後按住追蹤來襲機群干擾佢偏離（唔計擊落）。",
+      function(){
+        G.hands.rescue=.25; gainXP(5);
+        dispatchRescue("pearl",2,false);
+        addFeed("救援","你跳過親手救援，改為調度救援隊前往珍珠港。","urgent");
+        addJournal("跳過親手救援操作。");
+        if(G.washingtonAt===null) sendWashington();
+      });
+    stage.innerHTML='<div class="token-tray" style="padding:0 0 12px"><button type="button" class="token" id="rescue-token">🚑 救援隊</button>'+
+      '<span class="token-hint">拖去下面起火位置放手（要派齊三處），或點牌再點位置。</span></div>'+
+      '<div class="ship-grid" id="ship-grid">'+
+      ships.map(function(sh,i){
+        return '<div class="ship-card" data-ship="'+i+'"><span class="fire">🔥</span><b>'+sh.name+'</b>'+
+          '<span class="ship-state">未派救援</span><div class="fire-bar"><i style="width:100%"></i></div></div>';
+      }).join("")+"</div>"+
+      '<p class="hands-status" id="rescue-status">已派救援 0／3</p><div id="rescue-next"></div>';
+    $("hands-panel").dataset.phase="assign";
+    handsCleanup=function(){ if(raf) cancelAnimationFrame(raf); };
+    var token=$("rescue-token"), armed=false, drag=null;
+    function assign(i){
+      var sh=ships[i];
+      if(sh.assigned) return;
+      sh.assigned=true; armed=false; token.classList.remove("armed");
+      var card=stage.querySelector('[data-ship="'+i+'"]');
+      card.classList.add("assigned");
+      card.querySelector(".ship-state").textContent="救援隊已到，準備救火";
+      var n=ships.filter(function(x){ return x.assigned; }).length;
+      $("rescue-status").textContent="已派救援 "+n+"／3";
+      $("hands-panel").dataset.assigned=n;
+      gainXP(5);
+      if(n>=3) hosePhase();
+    }
+    token.addEventListener("pointerdown",function(ev){
+      drag={x:ev.clientX,y:ev.clientY,moved:false,ghost:null};
+      token.setPointerCapture(ev.pointerId);
+    });
+    token.addEventListener("pointermove",function(ev){
+      if(!drag) return;
+      if(Math.abs(ev.clientX-drag.x)+Math.abs(ev.clientY-drag.y)>14) drag.moved=true;
+      if(drag.moved){
+        if(!drag.ghost){
+          drag.ghost=document.createElement("div"); drag.ghost.className="drag-ghost";
+          drag.ghost.textContent="🚑 救援隊"; document.body.appendChild(drag.ghost);
+        }
+        drag.ghost.style.left=ev.clientX+"px"; drag.ghost.style.top=ev.clientY+"px";
+      }
+    });
+    token.addEventListener("pointerup",function(ev){
+      if(!drag) return;
+      var wasDrag=drag.moved;
+      if(drag.ghost) drag.ghost.remove();
+      drag=null;
+      if(wasDrag){
+        var el=document.elementFromPoint(ev.clientX,ev.clientY);
+        var card=el&&el.closest?el.closest("[data-ship]"):null;
+        if(card) assign(parseInt(card.getAttribute("data-ship"),10));
+        else $("rescue-status").textContent="拖到起火位置張卡上面先放手。";
+      }else{
+        armed=!armed; token.classList.toggle("armed",armed);
+      }
+    });
+    stage.querySelectorAll("[data-ship]").forEach(function(card){
+      card.addEventListener("click",function(){
+        if(armed) assign(parseInt(card.getAttribute("data-ship"),10));
+      });
+    });
+    function hosePhase(){
+      phase="hose"; current=0;
+      $("hands-panel").dataset.phase="hose";
+      var box=$("rescue-next");
+      box.innerHTML='<p class="hands-status" id="hose-status">救火：拖住畫面瞄準火源，按住唔放，水柱對準火勢就會減。</p>'+
+        '<canvas class="hands-canvas" id="hose-cv" width="680" height="420" aria-label="救火畫面：拖住瞄準火源"></canvas>';
+      var cv=$("hose-cv"), c=cv.getContext("2d");
+      var pointer=null, holding=false, last=Date.now();
+      function firePos(t){
+        return {x:340+Math.sin(t/900)*170, y:150+Math.cos(t/1300)*55};
+      }
+      function draw(){
+        var now=Date.now(), dt=Math.min(.05,(now-last)/1000); last=now;
+        var sh=ships[current];
+        c.fillStyle="#10202f"; c.fillRect(0,0,680,420);
+        c.fillStyle="#0e3049"; c.fillRect(0,330,680,90);
+        c.fillStyle="#33414f"; c.fillRect(180,300,320,42);
+        c.fillStyle="#eef3f6"; c.font="bold 18px sans-serif"; c.textAlign="center";
+        c.fillText(sh.name,340,292);
+        var f=firePos(now);
+        var size=26+sh.fire*.45+Math.sin(now/90)*5;
+        c.font=size+"px sans-serif"; c.fillText("🔥",f.x,f.y+size*.35);
+        c.strokeStyle="rgba(255,154,138,.8)"; c.lineWidth=2; c.setLineDash([6,6]);
+        c.beginPath(); c.arc(f.x,f.y,52,0,Math.PI*2); c.stroke(); c.setLineDash([]);
+        /* 水柱 */
+        var nx=pointer?pointer.x:340, ny=pointer?pointer.y:250;
+        c.strokeStyle=holding?"rgba(125,179,232,.95)":"rgba(125,179,232,.4)";
+        c.lineWidth=holding?9:5; c.lineCap="round";
+        c.beginPath(); c.moveTo(340,408);
+        c.quadraticCurveTo((340+nx)/2,Math.min(ny,300)-70,nx,ny); c.stroke();
+        c.beginPath(); c.arc(nx,ny,16,0,Math.PI*2);
+        c.strokeStyle="#7db3e8"; c.lineWidth=3; c.stroke();
+        c.fillStyle="#7db3e8"; c.font="bold 15px sans-serif";
+        c.fillText("水柱瞄準",nx,ny-26);
+        if(holding&&pointer&&Math.hypot(pointer.x-f.x,pointer.y-f.y)<58){
+          sh.fire=clamp(sh.fire-dt*34,0,100);
+          var card=stage.querySelector('[data-ship="'+current+'"]');
+          card.querySelector(".fire-bar>i").style.width=sh.fire+"%";
+          $("hose-status").textContent="救緊"+sh.name+"：火勢 "+Math.round(sh.fire)+"%（保持瞄準）";
+          if(sh.fire<=0){
+            card.querySelector(".fire").textContent="✓";
+            card.querySelector(".ship-state").textContent="火已救熄，救援進行中";
+            var base=G.bases[sh.id];
+            base.arrived+=1; G.rescueArrivals+=1;
+            if(G.firstRescueAt===null) G.firstRescueAt=G.time;
+            if(G.time<=8*60+30) completeQuest("medical");
+            if(base.arrived>=base.need&&base.status!=="stable"){
+              base.status="stable"; G.stabilized++;
+              addFeed("救援",base.def.name+"火勢受控並得到足夠救援，情況穩定。","good");
+              if(G.stabilized>=2) completeQuest("rescue");
+            }
+            gainXP(15);
+            current++;
+            if(current>=ships.length){ disruptPhase(); return; }
+            $("hose-status").textContent="救熄一處！跟住救"+ships[current].name+"，拖住瞄準火源。";
+          }
+        }
+        if(phase==="hose") raf=requestAnimationFrame(draw);
+      }
+      draw();
+      cv.addEventListener("pointerdown",function(ev){
+        holding=true; pointer=canvasPos(cv,ev);
+        cv.setPointerCapture(ev.pointerId);
+      });
+      cv.addEventListener("pointermove",function(ev){ pointer=canvasPos(cv,ev); });
+      ["pointerup","pointercancel","pointerleave"].forEach(function(t){
+        cv.addEventListener(t,function(){ holding=false; });
+      });
+      box.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+    function disruptPhase(){
+      phase="disrupt"; locks=0;
+      $("hands-panel").dataset.phase="disrupt";
+      var box=$("rescue-next");
+      box.innerHTML='<p class="hands-status" id="disrupt-status">防空干擾：按住追蹤來襲機群，保持鎖定令佢偏離航線（唔計擊落）。要成功 2 次。</p>'+
+        '<canvas class="hands-canvas" id="disrupt-cv" width="680" height="380" aria-label="防空干擾畫面：按住追蹤機群"></canvas>';
+      var cv=$("disrupt-cv"), c=cv.getContext("2d");
+      var pointer=null, holding=false, lock=0, last=Date.now(), seed=Math.random()*10;
+      function planePos(t){
+        return {x:340+Math.sin(t/1100+seed)*250, y:150+Math.cos(t/800+seed)*80};
+      }
+      function draw(){
+        var now=Date.now(), dt=Math.min(.05,(now-last)/1000); last=now;
+        c.fillStyle="#0d2b3d"; c.fillRect(0,0,680,380);
+        c.fillStyle="#2e5d4b"; c.beginPath();
+        c.moveTo(60,380); c.lineTo(180,270); c.lineTo(420,240); c.lineTo(620,300); c.lineTo(680,380);
+        c.closePath(); c.fill();
+        c.fillStyle="#eef3f6"; c.font="bold 16px sans-serif"; c.textAlign="center";
+        c.fillText("瓦胡島",340,350);
+        var p=planePos(now);
+        c.font="44px sans-serif"; c.fillText("✈",p.x,p.y);
+        c.fillStyle="#ff9a8a"; c.font="bold 15px sans-serif";
+        c.fillText("來襲機群",p.x,p.y-42);
+        if(pointer){
+          c.beginPath(); c.arc(pointer.x,pointer.y,34,0,Math.PI*2);
+          c.strokeStyle="#f0c46c"; c.lineWidth=3; c.stroke();
+          c.beginPath(); c.arc(pointer.x,pointer.y,34,-Math.PI/2,-Math.PI/2+lock*Math.PI*2);
+          c.strokeStyle="#6fc79a"; c.lineWidth=7; c.stroke();
+        }
+        if(holding&&pointer&&Math.hypot(pointer.x-p.x,pointer.y-p.y)<88){
+          lock=clamp(lock+dt/1.1,0,1);
+          $("disrupt-status").textContent="鎖定中 "+Math.round(lock*100)+"%——跟住機群唔好放手（已干擾 "+locks+"／2）";
+          if(lock>=1){
+            locks++; lock=0; seed+=2.7;
+            gainXP(12);
+            $("hands-panel").dataset.locks=locks;
+            addFeed("防空","防空火力干擾來襲機群，佢偏離原定航線，投彈準確度下降。（唔計擊落）","good");
+            if(locks>=2){ finishRescue(); return; }
+            $("disrupt-status").textContent="干擾成功一次！再追蹤下一隊機群（"+locks+"／2）。";
+          }
+        }else{
+          lock=clamp(lock-dt*.5,0,1);
+        }
+        if(phase==="disrupt") raf=requestAnimationFrame(draw);
+      }
+      draw();
+      cv.addEventListener("pointerdown",function(ev){
+        holding=true; pointer=canvasPos(cv,ev);
+        cv.setPointerCapture(ev.pointerId);
+      });
+      cv.addEventListener("pointermove",function(ev){ pointer=canvasPos(cv,ev); });
+      ["pointerup","pointercancel","pointerleave"].forEach(function(t){
+        cv.addEventListener(t,function(){ holding=false; });
+      });
+      box.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+    function finishRescue(){
+      phase="done";
+      G.hands.rescue=1;
+      if(G.washingtonAt===null) sendWashington();
+      if(G.localAlertAt===null) sendLocalAlert("全面警報");
+      addFeed("救援","三處火勢救熄，防空干擾令來襲機群偏離。救援隊繼續協助傷者——跟住拖救援牌去其他紅色據點。","good");
+      addJournal("親手救援：救熄三處火勢，防空干擾兩次。");
+      changeTrust("kimmel",8,"金梅爾上將");
+      closeHands();
+    }
   }
 
   /* ================= 事件時間表 ================= */
@@ -888,7 +1453,7 @@
     {t:6*60+55, fn:function(){ addFeed("情報","預定消息：今天有一隊美國 B-17 轟炸機由本土飛抵夏威夷，預計由東方接近。雷達若偵測到東方機群，很可能就是它們——但數量要對得上。"); }},
     {t:7*60+2, fn:function(){ addFeed("雷達","奧帕納雷達站報告：北方約220公里外偵測到大型機群，正向瓦胡島接近，數量遠超以往所見。光點已出現在地圖北方！","urgent"); gainXP(10); }},
     {t:7*60+6, fn:function(){ DIALOGUES.taylor(); }},
-    {t:7*60+14, fn:function(){ decision2(); }},
+    {t:7*60+14, fn:function(){ startWireGame(); }},
     {t:7*60+26, fn:randomEvent},
     {t:7*60+32, fn:function(){ addFeed("情報","沃德號報告終於送到司令部，上級要求確認。歷史上這份報告在層層傳遞中耗費了寶貴時間。","urgent"); }},
     {t:7*60+45, fn:function(){ addFeed("雷達","奧帕納雷達站：北方機群持續接近，距離瓦胡島越來越近。東方亦有較小機群接近（可能是 B-17）。兩個接觸要分開判讀！","urgent"); }},
@@ -898,7 +1463,7 @@
       addJournal("07:55 第一波空襲開始。");
       gainXP(10);
     }},
-    {t:7*60+57, fn:function(){ decision3(); }},
+    {t:7*60+57, fn:function(){ startRescueGame(); }},
     {t:8*60+2, fn:function(){ addFeed("歷史註記","（戰後得知）日軍第一波指揮官淵田美津雄當時向日軍航空母艦發出暗號「虎！虎！虎！」，表示奇襲成功。美軍當時並非靠截獲這句暗號得知空襲，而是靠前線報告。"); }},
     {t:8*60+10, fn:function(){ addFeed("情報","東方接近的 B-17 在空襲中抵達，正設法降落希卡姆一帶。事實證明：北方大型機群從來不是 B-17。","urgent"); failQuest("b17"); }},
     {t:8*60+22, fn:randomEvent},
@@ -1105,6 +1670,7 @@
       if(d<bestD){ bestD=d; best=b; }
     });
     if(best && bestD<.02){
+      if(armedToken){ executeToken(armedToken,best); disarmToken(); return; }
       G.selected=best.def.id; renderSel(); renderCommands();
     }
   });
@@ -1253,7 +1819,7 @@
     var rescueScore = clamp(G.stabilized*6+Math.min(G.rescueArrivals,6),0,15);
     var commScore = G.washingtonAt===null?0:
       G.washingtonAt<=8*60+10?10:G.washingtonAt<=8*60+50?7:4;
-    var decisionScore = (G.deployChoice==="B"?2:1)+(G.decision2==="B"?2:0)+(G.decision3==="B"?1:0);
+    var decisionScore = (G.deployChoice==="B"?5:2);
     var total = clamp(deployScore+intelScore+alertScore+readyScore+rescueScore+commScore+decisionScore,0,100);
     G.scoreParts={deployScore:deployScore,intelScore:intelScore,alertScore:alertScore,
       readyScore:readyScore,rescueScore:rescueScore,commScore:commScore,decisionScore:decisionScore};
@@ -1273,7 +1839,7 @@
     $("breakdown").innerHTML=[
       ["部署",deployScore+"/15"],["情報核對",intelScore+"/15"],["警報時機",alertScore+"/20"],
       ["07:55 就緒程度",readyScore+"/20"],["救援抵達",rescueScore+"/15"],
-      ["通訊報告",commScore+"/10"],["最後命令",decisionScore+"/5"]
+      ["通訊報告",commScore+"/10"],["部署最後命令",decisionScore+"/5"]
     ].map(function(p){ return "<div><b>"+p[1]+"</b><span>"+p[0]+"</span></div>"; }).join("");
 
     function yourAlert(){ return G.localAlertAt!==null?fmt(G.localAlertAt)+" 發出全島警報":"從未發出全島警報"; }
@@ -1283,9 +1849,9 @@
         "部署偵察 "+G.alloc.recon+"、防空 "+G.alloc.aa+"、分散 "+G.alloc.disperse+"、防破壞 "+G.alloc.sabotage+"、休息 "+G.alloc.rest+"；最後命令 "+(G.deployChoice||"—")+"。"],
       ["06:37左右","沃德號在港外攻擊日本袖珍潛艇，報告逐級上報，傳遞緩慢。", yourCheck("ward","核實沃德號報告")+"。"],
       ["07:02","奧帕納雷達站偵測到大型機群；泰勒中尉以為是 B-17，回覆不用擔心。",
-        yourCheck("north","偵察北方機群")+"；"+yourCheck("b17","核對 B-17 資料")+"；階段二命令 "+(G.decision2||"—")+"。"],
+        yourCheck("north","追蹤北方機群")+"；"+yourCheck("b17","核對 B-17 資料")+"；雷達操作表現 "+Math.round(G.hands.radar*100)+"%，接線警報 "+Math.round(G.hands.wire*100)+"%。"],
       ["07:55左右","第一波約183架飛機突襲；淵田美津雄向日軍航空母艦發出「虎！虎！虎！」。金梅爾發出「珍珠港遭空襲，這不是演習」。",
-        yourAlert()+"；07:55 平均就緒約 "+Math.round(G.readinessAtAttack||0)+"%；階段三命令 "+(G.decision3||"—")+
+        yourAlert()+"；07:55 平均就緒約 "+Math.round(G.readinessAtAttack||0)+"%；救援操作表現 "+Math.round(G.hands.rescue*100)+"%"+
         "；華盛頓電文 "+(G.washingtonAt!==null?fmt(G.washingtonAt)+" 發出":"未發出")+"。"],
       ["08:50左右","第二波約170架飛機再次攻擊。兩波共造成2,403人死亡、1,178人受傷。",
         "救援增援共抵達 "+G.rescueArrivals+" 隊，"+G.stabilized+" 個據點穩定下來"+

@@ -84,17 +84,17 @@
       <h3>規則與目標</h3>
       <h4>玩法</h4>
       <ul>
-        <li><b>即時地圖調度</b>：瓦胡島地圖上有巡邏機、不明機群與救援單位移動，情報一條接一條湧入。</li>
+        <li><b>親手做，唔係揀選項</b>：雷達畫面撳光點追蹤機群、拖電線接通各基地警報、拖救援隊去起火艦隻再瞄準水柱救火；平時拖命令牌（戰機／防空／救援）去地圖據點派兵。</li>
         <li><b>3D 巡邏飛行</b>：地圖上方按「3D 巡邏飛行」，親自駕駛巡邏機飛越珍珠港、福特島、希卡姆與奧帕納一帶（虛擬搖桿／WASD），再切回 2D 調度。</li>
         <li><b>時鐘會推進</b>：06:00 到約 09:10，可隨時暫停、1x／2x／4x 加速，課堂上可以慢慢想。</li>
-        <li><b>數量自己決定</b>：點選據點下令——提高警戒、分散飛機、防空就位、戰機升空、派救援隊，派多少隊由你決定；命令需時執行，太早全面警戒會令部隊疲勞。</li>
-        <li><b>NPC 對話與任務</b>：與肖特、金梅爾、泰勒及奧帕納操作員對話，影響信任與情報速度；完成主線／支線任務獲得經驗，升級解鎖更強命令。</li>
-        <li><b>3 個歷史階段</b>：階段一 11月27日「戰爭警告」部署、階段二 清晨判讀戒備、階段三 空襲調度；每階段有一個 A / B 最後命令。</li>
+        <li><b>數量自己決定</b>：拖放派兵，隊數喺命令面板揀；命令需時執行，太早全面警戒會令部隊疲勞。按鈕操作保留做後備。</li>
+        <li><b>NPC 講一句，你就去做</b>：對話唔使揀回覆，撳「收到」就去做任務；信任由你做唔做到、做得快唔快決定。完成任務得經驗，升級解鎖更強命令。</li>
+        <li><b>3 個歷史階段</b>：階段一親手分配部署資源（保留一個 A / B 最後命令）、階段二雷達追蹤＋接線警報、階段三拖救援＋瞄水柱救火＋防空干擾。</li>
       </ul>
       <h4>目標</h4>
       <p>及時判讀情報、發出警報、組織救援、完成任務，爭取更高評級。<b>目標不是阻止歷史發生，也不是擊落飛機</b>——分數只代表你在有限情報下的調度判斷，結局會回到真實歷史並紀念死傷者。</p>
       <h4>操作方式</h4>
-      <p>電話直向：地圖在上，點選地圖據點或據點按鈕，再在下方命令面板落命令；關鍵狀態（時鐘、角色、經驗）常駐顯示。</p>
+      <p>電話直向：用手指拖、撳、長按完成操作；每個操作段都有「跳過」唔扣大分，趕時間／老師示範都得。</p>
     </div>
     <button class="btn start-big" id="btn-title-start" type="button">開始遊戲</button>
     <p style="color:var(--muted);margin:14px 0 0" id="title-start-note">開始後先建立你的參謀角色，再進入值班。完全自包含、離線可玩。</p>
@@ -106,7 +106,7 @@
     <h1>珍珠港事件 Simulator
       <span class="en">PEARL HARBOR · REAL-TIME DISPATCH · 7 DEC 1941</span>
     </h1>
-    <p class="lede">這次不是逐頁答題：你是瓦胡島司令部的<strong>值日參謀</strong>，時鐘會自己推進，巡邏機在地圖上飛、不明機群逐步接近、情報一條接一條湧入。你要<strong>即時選據點、下命令、決定派出多少隊</strong>——太早全面警戒會令部隊疲勞，太遲就準備不足。分數只代表調度判斷，<strong>不以傷亡或擊落計分</strong>，也不表示襲擊可以輕易被阻止。</p>
+    <p class="lede">這次不是逐頁答題：你是瓦胡島司令部的<strong>值日參謀</strong>，時鐘會自己推進，巡邏機在地圖上飛、不明機群逐步接近、情報一條接一條湧入。你要<strong>親手拖放派兵、追蹤雷達、接線警報、瞄水柱救火</strong>——太早全面警戒會令部隊疲勞，太遲就準備不足。分數只代表調度判斷，<strong>不以傷亡或擊落計分</strong>，也不表示襲擊可以輕易被阻止。</p>
     <div class="meta-row">
       <span class="chip">階段一 <b>11月27日 戰爭警告</b></span>
       <span class="chip">階段二 <b>12月7日 06:00–07:55 判讀戒備</b></span>
@@ -122,10 +122,10 @@
       <h2>太平洋上空，烏雲密布</h2>
       <div class="scene">
         <p>1930年代末，日本侵略中國，美國對日本實施石油禁運，兩國談判陷入僵局。珍珠港是美國太平洋艦隊的重要基地，但多數人仍相信：戰爭若爆發，首當其衝的會是菲律賓或東南亞，而不是遙遠的夏威夷。</p>
-        <p>玩法：先在<strong>階段一</strong>快速部署，然後進入 12月7日清晨的<strong>即時值班</strong>——地圖在上、命令面板在下，點選據點即可下令；每道命令都需要時間執行，單位會在地圖上移動。兩個關鍵時刻會暫停時鐘，讓你下達 A / B 最後命令。值班到約 09:10 結束，系統會給你一份值班報告，對照真實歷史時間線。</p>
+        <p>玩法：先在<strong>階段一</strong>快速部署，然後進入 12月7日清晨的<strong>即時值班</strong>——地圖在上、命令面板在下，點選據點即可下令；每道命令都需要時間執行，單位會在地圖上移動。關鍵時刻會進入親手操作段（雷達、接線、救援），時鐘暫停等你做完。值班到約 09:10 結束，系統會給你一份值班報告，對照真實歷史時間線。</p>
       </div>
       <h3 id="terms" style="margin-top:20px">專題主題：珍珠港事件 · 三個必用歷史詞語（詞語解釋）</h3>
-      <p style="color:var(--muted);margin:0">本作品分為 3 個歷史階段：階段一 11月27日「戰爭警告」部署、階段二 12月7日清晨判讀戒備、階段三 空襲調度；每階段有一個 A / B 最後命令。以下三個詞語會在遊戲中出現，結局設有「老師評分對照」列明出現位置。</p>
+      <p style="color:var(--muted);margin:0">本作品分為 3 個歷史階段：階段一 11月27日「戰爭警告」部署、階段二 12月7日清晨判讀戒備、階段三 空襲調度；階段一保留一個 A / B 最後命令，其餘靠親手操作推進。以下三個詞語會在遊戲中出現，結局設有「老師評分對照」列明出現位置。</p>
       <div class="terms">
         <div><b>「戰爭警告」</b><p>1941年11月27日，海軍作戰部長史塔克致太平洋艦隊司令金梅爾的電文明言此為「戰爭警告」；同日陸軍第472號電文則致夏威夷陸軍司令肖特，兩份電文不要混為一談。</p></div>
         <div><b>「奧帕納雷達站」</b><p>位於瓦胡島北岸的移動雷達站，12月7日 07:02 偵測到來襲的大型機群。</p></div>
@@ -151,7 +151,7 @@
             <button type="button" class="spec" data-spec="comms"><b>通訊協調</b><span>通訊技能 +2：警報電文傳遞較快，全島警報冷卻較短。</span></button>
             <button type="button" class="spec" data-spec="lead"><b>部隊領導</b><span>領導技能 +2：分散飛機、防空就位、戰機升空等命令執行較快，疲勞增長較慢。</span></button>
           </div>
-          <p style="color:var(--muted);font-size:.92rem;margin:12px 0 0">完成任務與正確調度會獲得經驗；升級可加技能點，並解鎖「全島警報」（Lv.2）與「跨據點增援」（Lv.3）。與歷史人物 NPC 對話會影響他們的信任度與反應速度——對白為教學情境演繹，並非歷史逐字記錄。</p>
+          <p style="color:var(--muted);font-size:.92rem;margin:12px 0 0">完成任務與正確調度會獲得經驗；升級可加技能點，並解鎖「全島警報」（Lv.2）與「跨據點增援」（Lv.3）。NPC 只講一句、你撳「收到」就去做任務，信任由任務表現決定——對白為教學情境演繹，並非歷史逐字記錄。</p>
         </div>
       </div>
       <div class="btn-row">
@@ -219,6 +219,25 @@
         </div>
         <canvas id="map" width="760" height="600" role="img"
           aria-label="瓦胡島示意地圖：北岸奧帕納雷達站、中部惠勒機場、南部珍珠港與希卡姆機場、西南埃瓦、東岸卡內奧赫、東南貝洛斯，巡邏機與不明機群在移動"></canvas>
+        <div class="hands-panel" id="hands-panel" hidden aria-live="polite">
+          <p class="kicker" id="hands-kicker">親手操作</p>
+          <h3 id="hands-title"></h3>
+          <p class="hands-goal" id="hands-goal"></p>
+          <div id="hands-stage"></div>
+          <div class="btn-row hands-foot">
+            <button type="button" class="btn ghost" id="hands-skip">跳過呢段操作（唔扣大分）</button>
+          </div>
+        </div>
+        <div class="token-tray" id="token-tray" aria-label="拖放命令：拖去地圖據點，或點選後再點據點">
+          <span class="token-label">✋ 拖去據點：</span>
+          <button type="button" class="token" data-token="fighter">✈ 戰機隊</button>
+          <button type="button" class="token" data-token="aa">🛡 防空炮</button>
+          <button type="button" class="token" data-token="disperse">🛩 分散飛機</button>
+          <button type="button" class="token" data-token="rescue">🚑 救援隊</button>
+          <button type="button" class="token" data-token="alert">📨 全島警報</button>
+          <button type="button" class="token" data-token="washington">📡 華盛頓電文</button>
+          <span class="token-hint">拖到地圖／據點名牌放手；或點選牌再點據點。拖據點名牌去另一據點＝派救援。</span>
+        </div>
         <div class="stage3d" id="pearl-3d" hidden>
           <canvas class="gl" id="p3-gl" aria-label="3D 巡邏飛行：駕駛巡邏機飛越瓦胡島"></canvas>
           <div class="labels3d" id="p3-labels"></div>
@@ -273,7 +292,7 @@
             <div><b id="npc-name">NPC</b><span id="npc-role"></span><br><span class="trust" id="npc-trust"></span></div>
           </div>
           <div class="npc-line" id="npc-line"></div>
-          <p class="npc-note">對白為教學情境演繹，並非歷史逐字記錄。⏸ 時鐘已暫停；你的回應會影響信任度與情報／命令速度。</p>
+          <p class="npc-note">對白為教學情境演繹，並非歷史逐字記錄。⏸ 時鐘已暫停。唔使揀回覆——撳「收到」就去做，信任由你做得點決定。</p>
           <div class="dlg-opts" id="dlg-opts"></div>
         </div>
 
@@ -293,6 +312,7 @@
           <div id="sel-stats"></div>
           <p class="task-line" id="sel-task"></p>
 
+          <details class="cmd-fallback"><summary>後備按鈕操作（拖放唔方便先用）· 隊數喺呢度揀</summary>
           <div class="qty-row">
             <div class="qty">戰機隊數
               <button type="button" class="step-btn" id="qty-fighter-minus" aria-label="減少戰機隊數">−</button>
@@ -308,6 +328,7 @@
           <p style="color:var(--muted);font-size:.88rem;margin:2px 0 0">隊數為遊戲簡化單位，數量由你決定；派得越多，其他據點就越少。</p>
 
           <div class="cmd-grid" id="cmd-grid"></div>
+          </details>
         </div>
 
         <div class="tab-box" aria-label="更多資訊分頁">
@@ -396,10 +417,10 @@
           <tr><td>詞語一「戰爭警告」</td><td>開局詞語解釋、階段一電文與部署、結局時間線對照。區分史塔克致金梅爾的「戰爭警告」與陸軍第472號致肖特電文，兩者內容不同。</td></tr>
           <tr><td>詞語二「奧帕納雷達站」</td><td>開局詞語解釋、地圖北岸據點、07:02 雷達報告、泰勒與操作員洛克德／埃利奧特的 NPC 對話、史實小知識卡。</td></tr>
           <tr><td>詞語三「虎！虎！虎！」</td><td>開局詞語解釋、空襲後「歷史註記」情報、結局真實經過。標明是淵田美津雄發給日軍航空母艦的暗號，美軍並非靠截獲這句暗號得知空襲。</td></tr>
-          <tr><td>三個階段</td><td>階段一（11月27日戰爭警告部署）、階段二（12月7日 06:00–07:55 判讀戒備）、階段三（07:55 後空襲調度）；每階段保留一個 A / B 最後命令。</td></tr>
+          <tr><td>三個階段</td><td>階段一（親手分配部署＋一個 A / B 最後命令）、階段二（07:02 雷達撳光點追蹤＋拖電線接通警報）、階段三（拖救援隊、瞄水柱救火、防空干擾鎖定）。</td></tr>
           <tr><td>歷史準確度</td><td>事件按真實時間觸發：沃德號袖珍潛艇報告、B-17 預計抵達造成混淆、07:02 雷達偵測、約07:55 第一波、約08:50 第二波；據點按瓦胡島真實相對位置繪製（示意圖）。對白為教學情境演繹並已標明，隊數／百分比為遊戲簡化參數並已註明。</td></tr>
           <tr><td>結局史實</td><td>2,403人死亡、1,178人受傷；航空母艦不在港倖免於難；12月8日羅斯福發表講話，美國向日本宣戰。不以傷亡或擊落計分，不美化侵略，無血腥畫面，無改寫歷史的勝利結局。</td></tr>
-          <tr><td>完成度與創意</td><td>即時地圖與單位移動、加速時鐘、情報 feed、數量由玩家決定的調度命令、參謀角色與專長、NPC 信任、主線／支線任務、值班日誌、玩家時間線與真實歷史時間線對照、紀念反思。</td></tr>
+          <tr><td>完成度與創意</td><td>親手操作小遊戲（雷達追蹤、接線警報、救援滅火）、拖放派兵、即時地圖與單位移動、3D 巡邏飛行、參謀角色與專長、任務表現決定 NPC 信任、主線／支線任務、值班日誌、時間線對照、紀念反思。</td></tr>
         </tbody>
       </table>
 
